@@ -3,11 +3,11 @@ const helper=fs.readFileSync(path.join(__dirname,'..','referencia.js'),'utf8');c
 const key='bingo_compra_en_curso_v1';
 function fixture(options={}){
  const d=new JSDOM(`<section id="bienvenida"></section><section id="inscripcion" class="oculto"><input id="nombre"><input id="telefono"><input id="cedula"><input id="referido"></section><section id="cantidad" class="oculto"><input id="cantidadCartones" value="1"></section><section id="cartones" class="oculto"><h2>Cartones</h2><div id="contenedor-cartones"><div class="carton ocupado">12</div></div></section><section id="pago" class="oculto"><div id="contadorReserva"></div><input id="referencia4dig"><input type="file" id="comprobante"><input id="pago_banco" value="dato privado no nuevo"><button id="btnEnviarComprobante">Enviar</button></section><section id="usuario" class="oculto"><input id="consulta-cedula"></section>`,{url:'https://example.test',runScripts:'outside-only',pretendToBeVisual:true});
- const w=d.window;let now=Date.now();w.Date.now=()=>now;const calls={reads:0,send:0,rpc:0};
+ const w=d.window;const offset=options.offset||0,base=Date.now()+offset;let now=base;w.Date.now=()=>now;w.performance.now=()=>now-base;const calls={reads:0,send:0,rpc:0,clock:0};
  w.eval('var usuario={nombre:"Prueba",telefono:"00000000000",cedula:"12345678",referido:"",cartones:[]},cantidadPermitida=1,versionCartones="1",precioPorCarton=10,totalCartones=100,sistemaListo=true,modoCartones="libre",cantidadFijaCartones=1,timerReserva=null;');
  for(const id of ['nombre','telefono','cedula','referido'])w.document.getElementById(id).value=w.usuario[id];
- const rows=options.rows||[{numero:12,cedula:'12345678',reserved_at:new Date(now-60000).toISOString(),partida_id:null}];
- w.supabase={from(table){let cedula,selection;return{select(){return this;},eq(_,value){cedula=value;return this;},in(field,value){if(field==='numero')selection=value;calls.reads++;if(options.error)return Promise.resolve({error:{}});const data=table==='cartones'?rows.filter(r=>r.cedula===cedula&&selection.includes(r.numero)):(options.enviadas||[]);if(options.consultar)return options.consultar(table,data);return Promise.resolve({data});}};},rpc(){calls.rpc++;throw Error('No debe modificar reservas durante la recuperación');}};
+ const rows=options.rows||[{numero:12,cedula:'12345678',reserved_at:new Date(now-offset-60000).toISOString(),partida_id:null}];
+ w.supabase={from(table){let cedula,selection;return{select(){return this;},eq(_,value){cedula=value;return this;},in(field,value){if(field==='numero')selection=value;calls.reads++;if(options.error)return Promise.resolve({error:{}});const data=table==='cartones'?rows.filter(r=>r.cedula===cedula&&selection.includes(r.numero)):(options.enviadas||[]);if(options.consultar)return options.consultar(table,data);return Promise.resolve({data});}};},rpc(name){if(name==='rpc_hora_reserva_ms'){calls.clock++;return Promise.resolve(options.clockError?{error:{}}:{data:now-offset});}calls.rpc++;throw Error('No debe modificar reservas durante la recuperación');}};
  w.mostrarVentana=async id=>{w.document.querySelectorAll('section').forEach(s=>s.classList.toggle('oculto',s.id!==id));if(id==='pago')w.iniciarContadorReserva(5);};
  w.iniciarContadorReserva=()=>{};w.toggleCarton=async numero=>{w.usuario.cartones=w.usuario.cartones.includes(numero)?w.usuario.cartones.filter(n=>n!==numero):[...w.usuario.cartones,numero];};w.cargarCartones=async()=>{};w.actualizarMonto=()=>{};w.enviarComprobante=async()=>{calls.send++;};
  if(options.draft)w.sessionStorage.setItem(key,options.draft);
@@ -132,4 +132,17 @@ test('continuar con dos cartones espera y vuelve a comprobar una validación ant
 test('dos cartones elegidos no habilitan pago si uno ya no pertenece a la persona',async()=>{
  const now=Date.now();const f=fixture({rows:[{numero:12,cedula:'12345678',reserved_at:new Date(now).toISOString(),partida_id:null},{numero:13,cedula:'87654321',reserved_at:new Date(now).toISOString(),partida_id:null}]});
  try{f.w.cantidadPermitida=2;await f.w.toggleCarton(12);await f.w.toggleCarton(13);await f.w.mostrarVentana('pago');assert.notEqual(f.w.document.querySelector('section:not(.oculto)').id,'pago');assert.deepEqual(Array.from(f.w.usuario.cartones),[12]);assert.equal(f.calls.rpc,0);}finally{f.close();}
+});
+
+test('una hora del teléfono adelantada o atrasada no desmarca una reserva válida',async()=>{
+ for(const offset of [2*3600000,-2*3600000]){
+  const f=fixture({offset});try{await selected(f);assert.deepEqual(Array.from(f.w.usuario.cartones),[12]);assert.match(f.w.document.getElementById('contadorReserva').textContent,/4:00/);assert.equal(f.calls.rpc,0);assert.ok(f.calls.clock>0);}finally{f.close();}
+ }
+});
+test('una respuesta inicial incompleta se vuelve a comprobar antes de quitar el cartón',async()=>{
+ let primero=true;const f=fixture({consultar:(table,data)=>{if(table==='cartones'&&primero){primero=false;return Promise.resolve({data:[]});}return Promise.resolve({data});}});
+ try{await selected(f);assert.deepEqual(Array.from(f.w.usuario.cartones),[12]);assert.equal(f.w.document.querySelector('section:not(.oculto)').id,'pago');assert.equal(f.calls.rpc,0);}finally{f.close();}
+});
+test('si falla el reloj del servidor se conserva la selección pero no se permite pagar',async()=>{
+ const f=fixture({clockError:true});try{await f.w.toggleCarton(12);await f.w.mostrarVentana('pago');assert.deepEqual(Array.from(f.w.usuario.cartones),[12]);assert.notEqual(f.w.document.querySelector('section:not(.oculto)').id,'pago');assert.equal(f.calls.rpc,0);}finally{f.close();}
 });

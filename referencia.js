@@ -861,6 +861,15 @@
     const campos = ['nombre', 'telefono', 'cedula', 'referido', 'cantidadCartones', 'referencia4dig'];
     let sellos = new Map(), vence = 0, reloj = null, sincronizando = null, demora = null, enviando = false, restaurando = false, envioIntentado = false, trabajando = false, vencida = false, inicioLocal = 0;
     const numeros = () => Array.isArray(usuario.cartones) ? usuario.cartones.map(Number).filter(Number.isSafeInteger) : [];
+    // El reloj de la reserva se ancla a Supabase, no a la fecha del teléfono.
+    let relojServidor = null;
+    const ahoraServidor = () => relojServidor ? relojServidor.ms + Math.max(0, global.performance.now() - relojServidor.tick) : null;
+    async function consultarHoraServidor(limitar) {
+      const respuesta = await limitar(global.supabase.rpc('rpc_hora_reserva_ms'));
+      const ms = Number(respuesta.data);
+      if (respuesta.error || respuesta.data == null || !Number.isSafeInteger(ms) || ms <= 0) throw new Error('No se pudo comprobar la hora del servidor');
+      relojServidor = {ms, tick:global.performance.now()};
+    }
     function leer() {
       try {
         const valor = JSON.parse(global.sessionStorage.getItem(clave));
@@ -873,8 +882,10 @@
     }
     function caducidad(valor) {
       const tiempos=valor.reservas.map(r=>Date.parse(r.sello)).filter(Number.isFinite);
-      const servidor=tiempos.length?Math.min(...tiempos)+300000:Infinity;
-      const local=Number.isFinite(valor.caducaReserva)?valor.caducaReserva:valor.guardado+300000;
+      // Un borrador anterior sin desfase conocido se comprueba en el servidor al retomarlo.
+      if (!Number.isFinite(valor.desfaseServidor)) return Number.isFinite(valor.caducaLocal) ? valor.caducaLocal : valor.guardado+300000;
+      const servidor=tiempos.length?Math.min(...tiempos)+300000-valor.desfaseServidor:Infinity;
+      const local=Number.isFinite(valor.caducaReserva)?valor.caducaReserva-valor.desfaseServidor:valor.guardado+300000;
       return Math.min(servidor,local);
     }
     function escribir(valor) { try { if (valor) global.sessionStorage.setItem(clave, JSON.stringify(valor)); else global.sessionStorage.removeItem(clave); } catch { /* El bloqueo del almacenamiento no impide comprar. */ } }
@@ -891,7 +902,7 @@
       if (!valores.nombre && !valores.cedula) return;
       const mismaCedula = String(usuario.cedula || '').trim() === valores.cedula.trim();
       const seleccion = mismaCedula ? numeros() : [];
-      escribir({schema:1, guardado:Date.now(), campos:valores, cantidad:cantidadPermitida, version:String(versionCartones), precio:precioPorCarton, envioIntentado, caducaReserva:seleccion.length?(vence || (inicioLocal || Date.now())+300000):null,
+      escribir({schema:1, guardado:Date.now(), campos:valores, cantidad:cantidadPermitida, version:String(versionCartones), precio:precioPorCarton, envioIntentado, caducaReserva:seleccion.length&&vence?vence:null, desfaseServidor:seleccion.length&&vence&&relojServidor?ahoraServidor()-Date.now():null, caducaLocal:seleccion.length?(inicioLocal||Date.now())+300000:null,
         reservas:seleccion.map(numero => ({numero, sello:sellos.get(numero) || null})), etapa:document.querySelector('section:not(.oculto)')?.id || 'inscripcion'});
     }
     function borrar() { escribir(null); document.getElementById('retomar-compra')?.remove(); }
@@ -906,7 +917,7 @@
     });
     function actualizarReloj() {
       if (['confirmada','incierta'].includes(global.estadoEnvioCompra?.fase)) return;
-      const restantes = vence ? Math.max(0, Math.ceil((vence - Date.now()) / 1000)) : null;
+      const restantes = vence && relojServidor ? Math.max(0, Math.ceil((vence - ahoraServidor()) / 1000)) : null;
       for (const id of ['contadorReserva','contadorReservaSeleccion']) {
         const nodo = document.getElementById(id); if (!nodo) continue;
         nodo.textContent = !numeros().length ? '' : restantes === null ? '⏳ Verificando el tiempo de tu reserva…' : restantes === 0 && enviando ? '⏳ Envío en curso. Espera la confirmación.' : restantes === 0 ? '⛔ La reserva venció. Debes volver a elegir tus cartones.' : `⏳ Tiempo de reserva: ${Math.floor(restantes / 60)}:${String(restantes % 60).padStart(2,'0')}`;
@@ -929,16 +940,17 @@
       const limitar = consulta => typeof consulta.abortSignal === 'function' && global.AbortSignal?.timeout ? consulta.abortSignal(global.AbortSignal.timeout(15000)) : consulta;
       const resultados = await Promise.all([
         limitar(global.supabase.from('cartones').select('numero,cedula,reserved_at,created_at,partida_id').eq('cedula', cedula).in('numero', seleccion)),
-        limitar(global.supabase.from('inscripciones').select('cartones').eq('cedula', cedula).in('estado', ['pendiente','aprobado']))
+        limitar(global.supabase.from('inscripciones').select('cartones').eq('cedula', cedula).in('estado', ['pendiente','aprobado'])),
+        consultarHoraServidor(limitar)
       ]);
-      if (resultados.some(r => r.error || !Array.isArray(r.data))) throw new Error('No se pudo verificar la reserva');
+      if (resultados.slice(0,2).some(r => r.error || !Array.isArray(r.data))) throw new Error('No se pudo verificar la reserva');
       return {filas:resultados[0].data, enviadas:new Set(resultados[1].data.flatMap(r => (r.cartones || []).map(Number)))};
     }
     function validar(filas, enviadas, seleccion, anteriores = null) {
       const validas = new Map();
       for (const fila of filas) {
         const numero=Number(fila.numero), sello=fila.reserved_at || fila.created_at, tiempo=Date.parse(sello);
-        if (!seleccion.includes(numero) || fila.partida_id != null || enviadas.has(numero) || !Number.isFinite(tiempo) || tiempo + 300000 <= Date.now()) continue;
+        if (!seleccion.includes(numero) || fila.partida_id != null || enviadas.has(numero) || !Number.isFinite(tiempo) || tiempo + 300000 <= ahoraServidor()) continue;
         if (anteriores && anteriores.get(numero) !== sello) continue;
         validas.set(numero,sello);
       }
@@ -982,12 +994,21 @@
         for (;;) {
           const cedula=String(usuario.cedula || '').trim(), seleccion=numeros();
           if (!cedula || !seleccion.length) { sellos.clear(); vence=0; arrancarReloj(); guardar(); return false; }
-          const {filas,enviadas}=await consultar(cedula,seleccion);
+          let consulta=await consultar(cedula,seleccion);
           if (['confirmada','incierta'].includes(global.estadoEnvioCompra?.fase)) return false;
           if (String(usuario.cedula || '').trim() !== cedula) return false;
-          // Si eligió otro cartón mientras llegaba la respuesta, comprobar la selección actual.
+          // Una respuesta parcial o antigua no debe borrar una reserva recién aceptada.
           if (numeros().join(',') !== seleccion.join(',')) continue;
-          aplicar(validar(filas,enviadas,seleccion));
+          let validas=validar(consulta.filas,consulta.enviadas,seleccion);
+          if (validas.size !== seleccion.length) {
+            await new Promise(resolve=>global.setTimeout(resolve,200));
+            consulta=await consultar(cedula,seleccion);
+            if (['confirmada','incierta'].includes(global.estadoEnvioCompra?.fase) || String(usuario.cedula || '').trim() !== cedula) return false;
+            if (numeros().join(',') !== seleccion.join(',')) continue;
+            validas=validar(consulta.filas,consulta.enviadas,seleccion);
+          }
+          aplicar(validas);
+          if (numeros().length !== seleccion.length) avisar('Algún cartón ya no tiene una reserva vigente. Revisa tu selección antes de continuar.');
           return numeros().length === seleccion.length;
         }
       })().catch(()=>{ avisar('No se pudo comprobar tu reserva. Revisa tu conexión antes de continuar.'); return false; }).finally(()=>{sincronizando=null;});
@@ -996,7 +1017,7 @@
     function programar() { global.clearTimeout(demora); demora=global.setTimeout(sincronizar,350); }
     for (const nombre of ['toggleCarton','seleccionarAleatorioSeguro']) {
       const original=global[nombre]; if (typeof original!=='function') continue;
-      global[nombre]=async function(...args) { if(['enviando','incierta','confirmada'].includes(global.estadoEnvioCompra?.fase)){avisar('Comprueba la compra enviada antes de seleccionar otros cartones.');return;} const vacia=!numeros().length, inicio=Date.now(); const resultado=await original.apply(this,args); if(vacia && numeros().length){inicioLocal=inicio;vencida=false;} envioIntentado=false; trabajando=true; pintarSeleccion(); guardar(); programar(); return resultado; };
+      global[nombre]=async function(...args) { if(['enviando','incierta','confirmada'].includes(global.estadoEnvioCompra?.fase)){avisar('Comprueba la compra enviada antes de seleccionar otros cartones.');return;} const vacia=!numeros().length, inicio=Date.now(); const resultado=await original.apply(this,args); if(vacia && numeros().length){inicioLocal=inicio;vencida=false;} const actuales=new Set(numeros());sellos=new Map([...sellos].filter(([n])=>actuales.has(n)));vence=sellos.size?Math.min(...[...sellos.values()].map(s=>Date.parse(s)+300000)):0;arrancarReloj(); envioIntentado=false; trabajando=true; pintarSeleccion(); guardar(); programar(); return resultado; };
     }
     const cargar=global.cargarCartones;
     if(typeof cargar==='function') global.cargarCartones=async function(...args){const resultado=await cargar.apply(this,args);pintarSeleccion();return resultado;};
@@ -1005,7 +1026,7 @@
     global.mostrarVentana=async function(id,...args) {
       if(id==='pago' && numeros().length) {
         const verificada=await sincronizar();
-        if(!verificada || !vence || vence<=Date.now() || sellos.size!==numeros().length || !numeros().length) { avisar('No pudimos confirmar todos tus cartones. Revisa la selección antes de continuar.'); return; }
+        if(!verificada || !vence || vence<=ahoraServidor() || sellos.size!==numeros().length || !numeros().length) { avisar('No pudimos confirmar todos tus cartones. Revisa la selección antes de continuar.'); return; }
       }
       const resultado=await abrir.call(this,id,...args); if(['inscripcion','cantidad','cartones','pago'].includes(id)){trabajando=true;guardar();} return resultado;
     };
@@ -1018,7 +1039,7 @@
       if(boton){boton.disabled=true;boton.textContent='Verificando reserva…';boton.setAttribute('aria-busy','true');}
       envio=(async()=>{
         const verificada=await sincronizar();
-        if(!verificada || !vence || vence<=Date.now() || !numeros().length) { avisar('La reserva no está vigente o no se pudo verificar. Vuelve a seleccionar tus cartones. Si ya pagaste, contacta a soporte.');return; }
+        if(!verificada || !vence || vence<=ahoraServidor() || !numeros().length) { avisar('La reserva no está vigente o no se pudo verificar. Vuelve a seleccionar tus cartones. Si ya pagaste, contacta a soporte.');return; }
         enviando=true;envioIntentado=true;trabajando=true;guardar();
         try { return await enviar.apply(this,args); }
         finally { enviando=false;actualizarReloj(); }
@@ -1053,11 +1074,11 @@
         recuperado=true;trabajando=true;envioIntentado=!!borrador.envioIntentado;
         for(const id of ['nombre','telefono','cedula','referido'])usuario[id]=String(borrador.campos[id]||'').trim();
         cantidadPermitida=modoCartones==='fijo'?cantidadFijaCartones:cantidad;usuario.cartones=seleccion;
-        const anteriores=new Map(borrador.reservas.map(r=>[Number(r.numero),r.sello]));
+        const anteriores=new Map(borrador.reservas.filter(r=>r.sello).map(r=>[Number(r.numero),r.sello]));
         const validas=String(borrador.version)===String(versionCartones)?validar(consulta.filas,consulta.enviadas,seleccion,anteriores):new Map();
         aplicar(validas);
         if(seleccion.some(n=>consulta.enviadas.has(n))){usuario.cartones=[];sellos.clear();vence=0;borrar();await abrir.call(global,'usuario');document.getElementById('consulta-cedula').value=cedula;avisar('✅ Recibimos tu compra. Aquí puedes ver el estado de tu pago y tus cartones.');return;}
-        const completa=numeros().length===cantidadPermitida&&vence>Date.now();
+        const completa=numeros().length===cantidadPermitida&&vence>ahoraServidor();
         await abrir.call(global,borrador.etapa==='inscripcion'?'inscripcion':completa&&borrador.etapa==='pago'?'pago':numeros().length?'cartones':'cantidad');
         pintarSeleccion();arrancarReloj();restaurando=false;guardar();caja.remove();
         avisar(completa?'Recuperamos tus datos y la reserva vigente. Revisa el monto y vuelve a seleccionar el archivo del comprobante; el navegador no conserva ese archivo al recargar.':'Recuperamos tus datos. Los cartones vencidos o no confirmados no se recuperaron. Revisa la cantidad y vuelve a elegir los que falten. Si ya pagaste, contacta a soporte antes de pagar nuevamente.');

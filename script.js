@@ -2259,6 +2259,8 @@ async function cargarCartones() {
 
   cartonesOcupados = await fetchTodosLosOcupados();
   const ocupadosSet = new Set(cartonesOcupados);
+  const elegidosSet = new Set(usuario.cartones.map(Number));
+  const completa = cantidadPermitida > 0 && elegidosSet.size >= cantidadPermitida;
 
   const contenedor = document.getElementById('contenedor-cartones');
   contenedor.innerHTML = '';
@@ -2268,8 +2270,13 @@ async function cargarCartones() {
     carton.textContent = i;
     carton.classList.add('carton');
 
-    if (ocupadosSet.has(i)) {
+    if (elegidosSet.has(i)) {
+      carton.classList.add('seleccionado');
+      carton.onclick = () => toggleCarton(i, carton);
+    } else if (ocupadosSet.has(i)) {
       carton.classList.add('ocupado');
+    } else if (completa) {
+      carton.classList.add('bloqueado');
     } else {
       carton.onclick = () => abrirModalCarton(i, carton);
     }
