@@ -104,8 +104,24 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
 @keyframes navidad-nieve-lateral{0%{opacity:0;transform:translateY(0)}10%,90%{opacity:.6}100%{opacity:0;transform:translateY(105vh)}}
 @media(prefers-reduced-motion:reduce){#navidad-copos i,#navidad-cartones-copos i{animation:none!important;display:none!important}}
 </style>
+
+<style id="navidad-otras-pantallas">
+.navidad-seccion{display:none!important}
+#premios-pagados[data-navidad="true"]>.navidad-seccion,#ganadores[data-navidad="true"]>.navidad-seccion,#top-compradores[data-navidad="true"]>.navidad-seccion,#inscripcion[data-navidad="true"]>.navidad-seccion,#cantidad[data-navidad="true"]>.navidad-seccion,#pago[data-navidad="true"]>.navidad-seccion,#usuario[data-navidad="true"]>.navidad-seccion,#lista-aprobados[data-navidad="true"]>.navidad-seccion{display:block!important;width:min(100%,320px);height:34px;margin:0 auto 8px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2026%22%3E%3Cpath%20d%3D%22M3%203Q60%2024%20120%208Q180%2024%20237%203%22%20fill%3D%22none%22%20stroke%3D%22%23b89a50%22%20stroke-width%3D%222%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23416843%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M5%206l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M17%207l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M29%209l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M41%2011l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M53%2013l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M65%2013l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M77%2012l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M89%2010l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M101%208l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M113%206l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M125%206l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M137%208l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M149%2010l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M161%2012l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M173%2013l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M185%2013l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M197%2011l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M209%209l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M221%207l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3Cpath%20d%3D%22M233%206l-3%20-5m3%205l5%207m-5%20-7l7%20-2%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23a92f42%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2213%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2213%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22165%22%20cy%3D%2213%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22220%22%20cy%3D%2213%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23d4af58%22%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2216%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%2216%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2216%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%2216%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M120%2010Q103%201%20105%2013Q108%2018%20120%2013Q132%2018%20135%2013Q137%201%20120%2010M120%2013l-6%2011%206-3%206%203z%22%20fill%3D%22%23aa2d43%22%20stroke%3D%22%23d3af58%22%20stroke-width%3D%22.8%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;pointer-events:none}
+#premios-pagados[data-navidad="true"],#ganadores[data-navidad="true"],#top-compradores[data-navidad="true"],#inscripcion[data-navidad="true"],#cantidad[data-navidad="true"],#pago[data-navidad="true"],#usuario[data-navidad="true"],#lista-aprobados[data-navidad="true"]{background-image:radial-gradient(ellipse at 0 0,#d4af371c,transparent 30%),radial-gradient(ellipse at 100% 100%,#d4af371c,transparent 30%)}
+body[data-navidad-publica="true"]:has(section[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon{position:relative}
+body[data-navidad-publica="true"]:has(section[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon::before{content:"";position:absolute;width:20px;height:13px;left:0;top:-10px;background:#b72836;clip-path:polygon(0 100%,18% 50%,62% 0,100% 100%);transform:rotate(-18deg);pointer-events:none}
+body[data-navidad-publica="true"]:has(section[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon::after{content:"";position:absolute;width:22px;height:5px;left:0;top:0;background:#fff9e9;border-radius:5px;transform:rotate(-18deg);pointer-events:none}
+#navidad-otras-copos{display:none!important}
+body[data-navidad-publica="true"]:has(#premios-pagados:not(.oculto),#ganadores:not(.oculto),#top-compradores:not(.oculto),#inscripcion:not(.oculto),#cantidad:not(.oculto),#pago:not(.oculto),#usuario:not(.oculto),#lista-aprobados:not(.oculto)) #navidad-otras-copos{display:block!important;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+#navidad-otras-copos i{position:absolute;top:-20px;left:var(--x);font:normal 12px/1 Arial,sans-serif;color:#bb984a;opacity:0;animation:navidad-nieve-lateral 12s linear infinite;animation-delay:var(--d)}
+@media(prefers-reduced-motion:reduce){#navidad-otras-copos i{animation:none!important;display:none!important}}
+/* No animación durante el pago: solamente guirnalda y fondo estáticos. */
+body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
+</style>
 </head>
 <body>
+<div id="navidad-otras-copos" aria-hidden="true"><i style="--x:0.4%;--d:-1s">❄</i><i style="--x:97%;--d:-2s">❄</i><i style="--x:1%;--d:-5s">❄</i><i style="--x:98%;--d:-6s">❄</i></div>
   <div id="overlay-carga" style="
   position: fixed;
   inset: 0;
@@ -211,19 +227,19 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
 
   </section>
 
-<section id="premios-pagados" class="oculto"><button type="button" onclick="mostrarSeccion('inicio')">← Inicio</button><h2>🏆 Premios pagados</h2><p class="pp-intro">Así celebramos a nuestros ganadores 💜<br>Resultados de cada ronda y comprobantes de sus ganadores.<br>Toca una imagen para ampliarla.</p><div class="pp-fecha"><label for="pp-fecha">Fecha del sorteo</label><input id="pp-fecha" type="date"></div><p id="pp-estado" role="status" aria-live="polite"></p><button id="pp-reintentar" type="button">Actualizar</button><button id="pp-compartir" type="button" hidden>Compartir esta fecha</button><div id="pp-lista"></div></section>
+<section id="premios-pagados" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div><button type="button" onclick="mostrarSeccion('inicio')">← Inicio</button><h2>🏆 Premios pagados</h2><p class="pp-intro">Así celebramos a nuestros ganadores 💜<br>Resultados de cada ronda y comprobantes de sus ganadores.<br>Toca una imagen para ampliarla.</p><div class="pp-fecha"><label for="pp-fecha">Fecha del sorteo</label><input id="pp-fecha" type="date"></div><p id="pp-estado" role="status" aria-live="polite"></p><button id="pp-reintentar" type="button">Actualizar</button><button id="pp-compartir" type="button" hidden>Compartir esta fecha</button><div id="pp-lista"></div></section>
 <dialog id="pp-modal" aria-labelledby="pp-foto-titulo"><div class="pp-modal-barra"><h3 id="pp-foto-titulo">Comprobantes</h3><button id="pp-cerrar" type="button" aria-label="Cerrar imagen">×</button></div><p id="pp-foto-estado" role="status"></p><img id="pp-foto" alt="Comprobantes de premios pagados"></dialog>
-<section id="ganadores" class="oculto">
+<section id="ganadores" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
   <div id="listaGanadores"></div>
   <button onclick="mostrarSeccion('bienvenida')">inicio</button>
 </section>
-<section id="top-compradores" class="oculto">
+<section id="top-compradores" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
   <h2>🏆 Top 5 compradores</h2>
   <div id="listaTopCompradores"></div>
   <button onclick="mostrarVentana('bienvenida')">Inicio</button>
 </section>
   <!-- Ventana de inscripción -->
-  <section id="inscripcion" class="oculto">
+  <section id="inscripcion" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
     <h2>Inscripción</h2>
     <input type="text" placeholder="Nombre y apellido" id="nombre" autocomplete="name" aria-label="Nombre y apellido" title="Escribe tu nombre y apellido, sin números. Se permiten emojis.">
     <input type="tel" placeholder="Teléfono (ej. 04241234567)" id="telefono" autocomplete="tel" aria-label="Teléfono de registro">
@@ -234,7 +250,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
     <button onclick="mostrarVentana('bienvenida')">Inicio</button>
   </section>
 <!-- Ventana de cantidad de crtones ------------------------------------>
-<section id="cantidad" class="oculto">
+<section id="cantidad" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
   <h2>¿Cuántos cartones quieres comprar?</h2>
 
   <div class="selector-cantidad">
@@ -320,7 +336,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
   </section>
 
   <!-- Ventana de pago -->
-  <section id="pago" class="oculto">
+  <section id="pago" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
   <div id="contadorReserva" class="contador-reserva"></div>
 
   <div class="pago-box pago-movil-premium">
@@ -378,7 +394,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
 </section>
 
   <!-- Ve ntana usuario -->
-  <section id="usuario" class="oculto">
+  <section id="usuario" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
     <h2>Consultar cartones</h2>
     <input type="text" placeholder="Ingresa tu cédula" id="consulta-cedula">
     <button onclick="consultarCartones()">Consultar</button>
@@ -759,7 +775,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
         <label style="display:block;margin:12px 0"><input type="checkbox" id="navidad-control" disabled> Activar decoración navideña durante diciembre de 2026</label>
         <button type="button" id="navidad-guardar" class="btn-primary" disabled>Guardar decoración</button>
         <p id="navidad-estado" role="status" aria-live="polite">Consultando configuración…</p>
-        <p style="font-size:12px">Solo cambia el aspecto del inicio y la selección de cartones. Los visitantes verán los cambios al volver a cargar la página. Se desactiva automáticamente al terminar diciembre.</p>
+        <p style="font-size:12px">Solo cambia el aspecto de las páginas públicas. Los visitantes verán los cambios al volver a cargar la página. Se desactiva automáticamente al terminar diciembre.</p>
       </div>
     <div class="panel-section">
       <div class="section-header">
@@ -820,7 +836,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
  <!-- Ventana aprobados -->
 
 
-<section id="lista-aprobados" class="oculto">
+<section id="lista-aprobados" class="oculto"><div class="navidad-seccion" aria-hidden="true"></div>
   <h2>Lista de aprobados</h2>
   <div class="aprobados-acciones">
     <button id="btnCopiarAprobados" onclick="copiarListaAprobados()">
@@ -905,6 +921,8 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
     const activo=String(valor&&esTemporada());
     inicio.dataset.navidad=activo;
     if(cartones)cartones.dataset.navidad=activo;
+    for(const id of ["premios-pagados","ganadores","top-compradores","inscripcion","cantidad","pago","usuario","lista-aprobados"]){const el=document.getElementById(id);if(el)el.dataset.navidad=activo;}
+    document.body.dataset.navidadPublica=activo;
     control.checked=valor;
   }
   async function cargar(){
@@ -931,7 +949,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
       if(typeof verificarSesionAdmin!=='function'||!await verificarSesionAdmin())throw new Error('Sesión no válida.');
       if(!await setConfigValue(clave,String(valor)))throw new Error('No guardado.');
       aplicar(valor);
-      estado.textContent='Decoración guardada. Se refleja al recargar el inicio.';
+      estado.textContent='Decoración guardada. Se refleja al recargar las páginas públicas.';
     }catch(error){
       estado.textContent='No se pudo guardar. Comprueba la sesión y vuelve a intentarlo.';
     }finally{
