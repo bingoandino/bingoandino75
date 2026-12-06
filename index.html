@@ -66,6 +66,44 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
 body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon::after{content:"";position:absolute;width:22px;height:5px;left:0;top:0;background:#fff9e9;border-radius:5px;transform:rotate(-18deg);pointer-events:none}
 @media(prefers-reduced-motion:reduce){#bienvenida[data-navidad="true"]>button.inicio-comprar:not(#boton-admin-oculto),#navidad-copos i{animation:none!important}}
 </style>
+
+<style id="navidad-refuerzo-2026">
+/* Solo adornos, sin estilos para los cartones ni cambios de interacción. */
+#navidad-cartones-guirnalda,#navidad-pie,#navidad-cartones-saludo,#navidad-cartones-copos{display:none!important}
+#bienvenida[data-navidad="true"]>button.inicio-enlace:not(#boton-admin-oculto),
+#bienvenida[data-navidad="true"]>button.inicio-verificar:not(#boton-admin-oculto){
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2060%2045%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M1%203Q29%201%2058%2036%22%20stroke%3D%22%23426e47%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M7%203l9%2012M14%205l13%201M20%208l3%2015M25%2012l17%203M31%2017l2%2014M39%2024l14%202M45%2029l-1%2012%22%20stroke%3D%22%2330633e%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M4%203l13%206M16%206l15%2010M29%2013l18%2018%22%20stroke%3D%22%2379945a%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2215%22%20r%3D%224%22%20fill%3D%22%23b52d43%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2223%22%20r%3D%224%22%20fill%3D%22%23d1a24b%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2236%22%20r%3D%223%22%20fill%3D%22%23b52d43%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2214%22%20r%3D%221%22%20fill%3D%22%23ffe0bc%22%2F%3E%3C%2Fsvg%3E"),radial-gradient(ellipse at 98% 0,#f1ddac55,transparent 42%);
+  background-position:top right,center;background-size:30px 24px,100% 100%;background-repeat:no-repeat;
+  border-color:#c5a25e;box-shadow:0 2px 8px #b28a361c
+}
+#bienvenida[data-navidad="true"]>button.inicio-comprar:not(#boton-admin-oculto){
+  background-image:radial-gradient(circle at 6% 20%,#e5c16c 0 2px,transparent 3px),radial-gradient(circle at 94% 80%,#e5c16c 0 2px,transparent 3px),linear-gradient(120deg,#632266,#371043);border-color:#d7b65e
+}
+#bienvenida[data-navidad="true"] #btnWhatsapp.btn-grupo-whatsapp{
+ background-image:radial-gradient(circle at 5% 50%,#efd28a 0 2px,transparent 3px),radial-gradient(circle at 95% 50%,#efd28a 0 2px,transparent 3px),linear-gradient(120deg,#632266,#371043)!important
+}
+#bienvenida[data-navidad="true"] #navidad-pie{
+ display:flex!important;align-items:center;justify-content:center;gap:9px;margin:10px auto 5px;width:var(--inicio-ancho,100%);min-height:48px;box-sizing:border-box;
+ color:#542056;font-size:13px;font-weight:700;text-align:center;background:linear-gradient(100deg,#f5e5bc88,#fffdf8,#f5e5bc88);border:1px solid #d9bf80;border-radius:12px
+}
+#navidad-pie .navidad-santa{width:39px;height:43px;flex:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2060%22%3E%3Cpath%20d%3D%22M8%2027Q8%204%2028%204Q44%204%2050%2024L40%2029%22%20fill%3D%22%23b52336%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2224%22%20r%3D%225%22%20fill%3D%22%23fff9e9%22%20stroke%3D%22%23d8bb79%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%2223%22%20width%3D%2236%22%20height%3D%229%22%20rx%3D%225%22%20fill%3D%22%23fff9e9%22%20stroke%3D%22%23d8bb79%22%2F%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2238%22%20rx%3D%2216%22%20ry%3D%2215%22%20fill%3D%22%23efb786%22%2F%3E%3Cpath%20d%3D%22M8%2036Q4%2054%2025%2058Q46%2055%2040%2036Q33%2044%2024%2040Q16%2044%208%2036%22%20fill%3D%22%23fff9e9%22%20stroke%3D%22%23d8bb79%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2234%22%20r%3D%221.7%22%20fill%3D%22%234b174f%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2234%22%20r%3D%221.7%22%20fill%3D%22%234b174f%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2239%22%20r%3D%223%22%20fill%3D%22%23d98776%22%2F%3E%3Cpath%20d%3D%22M19%2046q5%204%2010%200%22%20fill%3D%22none%22%20stroke%3D%22%23a54143%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+#bienvenida[data-navidad="true"] #navidad-guirnalda{height:45px}
+#cartones[data-navidad="true"] #navidad-cartones-guirnalda{display:block!important;width:min(100%,420px);height:37px;margin:0 auto 3px;pointer-events:none}
+#cartones[data-navidad="true"] #navidad-cartones-saludo{display:block!important;margin:0 auto 9px;color:#622768;font-size:13px;font-weight:700;text-align:center}
+#cartones[data-navidad="true"] #contadorCartones{
+ box-sizing:border-box;border:1px solid #c5a25e;border-radius:12px;background-color:#fffaf0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2060%22%3E%3Cpath%20d%3D%22M8%2027Q8%204%2028%204Q44%204%2050%2024L40%2029%22%20fill%3D%22%23b52336%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2224%22%20r%3D%225%22%20fill%3D%22%23fff9e9%22%20stroke%3D%22%23d8bb79%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%2223%22%20width%3D%2236%22%20height%3D%229%22%20rx%3D%225%22%20fill%3D%22%23fff9e9%22%20stroke%3D%22%23d8bb79%22%2F%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2238%22%20rx%3D%2216%22%20ry%3D%2215%22%20fill%3D%22%23efb786%22%2F%3E%3Cpath%20d%3D%22M8%2036Q4%2054%2025%2058Q46%2055%2040%2036Q33%2044%2024%2040Q16%2044%208%2036%22%20fill%3D%22%23fff9e9%22%20stroke%3D%22%23d8bb79%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2234%22%20r%3D%221.7%22%20fill%3D%22%234b174f%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2234%22%20r%3D%221.7%22%20fill%3D%22%234b174f%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2239%22%20r%3D%223%22%20fill%3D%22%23d98776%22%2F%3E%3Cpath%20d%3D%22M19%2046q5%204%2010%200%22%20fill%3D%22none%22%20stroke%3D%22%23a54143%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E");background-position:right 8px center;background-size:31px 34px;background-repeat:no-repeat;padding:9px 43px;min-height:38px
+}
+#cartones[data-navidad="true"] #resumen-seleccion-cartones{border-color:#cba34b;box-shadow:0 3px 10px #b28a362c}
+#cartones[data-navidad="true"] #continuar-seleccion-cartones:not([hidden]):not(:disabled),
+#cartones[data-navidad="true"] #btnContinuarCartones:not([hidden]):not(:disabled){border:2px solid #d2ad58;box-shadow:0 2px 8px #b28a3638}
+#bienvenida[data-navidad="true"]:not(.oculto) #navidad-copos,
+#cartones[data-navidad="true"]:not(.oculto) #navidad-cartones-copos{
+ display:block!important;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1;border-radius:0
+}
+#navidad-copos i,#navidad-cartones-copos i{position:absolute;top:-20px;left:var(--x);font:normal 12px/1 Arial,sans-serif;color:#bb984a;opacity:0;pointer-events:none;animation:navidad-nieve-lateral 12s linear infinite;animation-delay:var(--d)}
+@keyframes navidad-nieve-lateral{0%{opacity:0;transform:translateY(0)}10%,90%{opacity:.6}100%{opacity:0;transform:translateY(105vh)}}
+@media(prefers-reduced-motion:reduce){#navidad-copos i,#navidad-cartones-copos i{animation:none!important;display:none!important}}
+</style>
 </head>
 <body>
   <div id="overlay-carga" style="
@@ -98,7 +136,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
       <g fill="#a52a3c" stroke="#d7ad53" stroke-width=".8"><path d="M178 11Q151 -2 159 17Q164 22 178 14L171 32L180 26L186 32L184 14Q200 22 203 15Q207 -2 182 11Z"/><rect x="176" y="8" width="8" height="8" rx="2"/></g>
       <g fill="#e5c26c"><circle cx="23" cy="9" r="2"/><circle cx="75" cy="19" r="2"/><circle cx="117" cy="15" r="2"/><circle cx="243" cy="15" r="2"/><circle cx="285" cy="19" r="2"/><circle cx="337" cy="9" r="2"/></g>
     </svg>
-    <div id="navidad-copos" aria-hidden="true"><i style="--x:1%;--d:0s">❄</i><i style="--x:98%;--d:.2s">❄</i><i style="--x:3%;--d:.4s">❄</i><i style="--x:96%;--d:.6s">❄</i><i style="--x:6%;--d:.7s">❄</i><i style="--x:94%;--d:.9s">❄</i></div>
+    <div id="navidad-copos" aria-hidden="true"><i style="--x:0.4%;--d:-1s">❄</i><i style="--x:96.8%;--d:-2s">❄</i><i style="--x:1.1%;--d:-5s">❄</i><i style="--x:98%;--d:-6s">❄</i><i style="--x:0.2%;--d:-9s">❄</i><i style="--x:97.3%;--d:-10s">❄</i></div>
 <img src="assets/logo-bingoandino75.webp" alt="BingoAndino75" class="logo" width="1536" height="1024">
     <img id="imagenPremiosInicio" class="imagen-premios-inicio oculto" alt="Premios">
     <div id="navidad-saludo"><strong>✦ ¡Bienvenida la magia de la Navidad! ✦</strong><span>Disfrutemos juntos esta hermosa época, familia binguera.</span></div>
@@ -157,6 +195,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
       </a>
     </div>
 
+    <div id="navidad-pie"><span class="navidad-santa" aria-hidden="true"></span><span>¡Que la ilusión de diciembre nos acompañe!</span></div>
     <div class="marca-pie">bingoandino75.com</div>
     <div id="accesos-privados" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button id="boton-admin-oculto" type="button" style="display:none;width:auto;margin:0;min-height:44px" onclick="entrarAdmin()">Admin</button><button id="boton-compras-oculto" type="button" style="display:none;width:auto;margin:0;min-height:44px" onclick="window.location.href='/soporte/'">Compras</button></div>
 
@@ -248,7 +287,23 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
 
   <!-- Selección de artones -->
   <section id="cartones" class="oculto">
+    <svg id="navidad-cartones-guirnalda" viewBox="0 0 360 35" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <defs><g id="navidad-cartones-rama" stroke-linecap="round" fill="none">
+        <path d="M0 4 Q18 16 49 9" stroke="#44624a" stroke-width="3"/>
+        <path d="M5 7l3 12M10 10l-2 -8M16 12l5 13M21 13l1 -10M28 13l6 10M34 12l4 -10M41 11l8 8" stroke="#30583e" stroke-width="2"/>
+        <path d="M9 9l8 14M18 13l10 -10M28 13l12 8M39 12l9 -8" stroke="#779361" stroke-width="1.5"/>
+        <circle cx="12" cy="16" r="3" fill="#ba3541" stroke="none"/><circle cx="36" cy="16" r="3" fill="#d1a94b" stroke="none"/>
+        <circle cx="25" cy="11" r="1.8" fill="#fff2bd" stroke="none"/>
+      </g></defs>
+      <path d="M3 5Q90 33 180 12Q270 33 357 5" fill="none" stroke="#c59d48" stroke-width="2"/>
+      <use href="#navidad-cartones-rama" x="4" y="2"/><use href="#navidad-cartones-rama" x="45" y="8"/><use href="#navidad-cartones-rama" x="86" y="9"/><use href="#navidad-cartones-rama" x="127" y="5"/>
+      <g transform="translate(360 0) scale(-1 1)"><use href="#navidad-cartones-rama" x="4" y="2"/><use href="#navidad-cartones-rama" x="45" y="8"/><use href="#navidad-cartones-rama" x="86" y="9"/><use href="#navidad-cartones-rama" x="127" y="5"/></g>
+      <g fill="#a52a3c" stroke="#d7ad53" stroke-width=".8"><path d="M178 11Q151 -2 159 17Q164 22 178 14L171 32L180 26L186 32L184 14Q200 22 203 15Q207 -2 182 11Z"/><rect x="176" y="8" width="8" height="8" rx="2"/></g>
+      <g fill="#e5c26c"><circle cx="23" cy="9" r="2"/><circle cx="75" cy="19" r="2"/><circle cx="117" cy="15" r="2"/><circle cx="243" cy="15" r="2"/><circle cx="285" cy="19" r="2"/><circle cx="337" cy="9" r="2"/></g>
+    </svg>
+    <div id="navidad-cartones-copos" aria-hidden="true"><i style="--x:0.4%;--d:-1s">❄</i><i style="--x:96.8%;--d:-2s">❄</i><i style="--x:1.1%;--d:-5s">❄</i><i style="--x:98%;--d:-6s">❄</i><i style="--x:0.2%;--d:-9s">❄</i><i style="--x:97.3%;--d:-10s">❄</i></div>
     <h2>Selecciona tus cartones</h2>
+    <div id="navidad-cartones-saludo">✦ Navidad con la familia binguera ✦</div>
     <!-- Botón en la ventna de cartones -->
 <button onclick="seleccionarAleatorioSeguro()" class="btn">
   🎲 Elegir aleatoriamente
@@ -704,7 +759,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
         <label style="display:block;margin:12px 0"><input type="checkbox" id="navidad-control" disabled> Activar decoración navideña durante diciembre de 2026</label>
         <button type="button" id="navidad-guardar" class="btn-primary" disabled>Guardar decoración</button>
         <p id="navidad-estado" role="status" aria-live="polite">Consultando configuración…</p>
-        <p style="font-size:12px">Solo cambia el aspecto del inicio. Los visitantes verán los cambios al volver a cargar la página. Se desactiva automáticamente al terminar diciembre.</p>
+        <p style="font-size:12px">Solo cambia el aspecto del inicio y la selección de cartones. Los visitantes verán los cambios al volver a cargar la página. Se desactiva automáticamente al terminar diciembre.</p>
       </div>
     <div class="panel-section">
       <div class="section-header">
@@ -837,6 +892,7 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
   'use strict';
   const clave='modo_navidad_2026';
   const inicio=document.getElementById('bienvenida');
+  const cartones=document.getElementById('cartones');
   const control=document.getElementById('navidad-control');
   const guardar=document.getElementById('navidad-guardar');
   const estado=document.getElementById('navidad-estado');
@@ -846,7 +902,9 @@ body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget
     return fecha.some(p=>p.type==='year'&&p.value==='2026')&&fecha.some(p=>p.type==='month'&&p.value==='12');
   }
   function aplicar(valor){
-    inicio.dataset.navidad=String(valor&&esTemporada());
+    const activo=String(valor&&esTemporada());
+    inicio.dataset.navidad=activo;
+    if(cartones)cartones.dataset.navidad=activo;
     control.checked=valor;
   }
   async function cargar(){
