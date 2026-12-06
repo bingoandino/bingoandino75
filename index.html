@@ -44,6 +44,28 @@
 <link rel="stylesheet" href="premios-pagados.css?v=1"><link rel="stylesheet" href="admin-historial.css?v=20261116-1">
 <script src="admin-premios.js?v=20261117-3" defer></script>
 <script src="admin-historial.js?v=20261116-1" defer></script>
+
+<style id="estilo-navidad-2026">
+/* Decoración temporal: solo bienvenida y detalle del asistente en inicio. */
+#navidad-guirnalda,#navidad-saludo,#navidad-copos{display:none!important}
+#bienvenida[data-navidad="true"]{position:relative;background-image:radial-gradient(ellipse at 0 0,#d4af3714,transparent 45%),radial-gradient(ellipse at 100% 100%,#58205b0b,transparent 45%)}
+#bienvenida[data-navidad="true"] #navidad-guirnalda{display:block!important;width:var(--inicio-ancho,100%);height:35px;margin:0 auto 2px;pointer-events:none}
+#bienvenida[data-navidad="true"] #navidad-saludo{display:block!important;width:var(--inicio-ancho,100%);box-sizing:border-box;margin:7px auto 8px;padding:9px 10px;border:1px solid #cba45a;border-radius:12px;background:linear-gradient(125deg,#421447,#632766,#421447);color:#fff3cc;font-size:13px;line-height:1.4;text-align:center;letter-spacing:.01em}
+#navidad-saludo strong{display:block;color:#fff3cc;font-size:16px}
+#navidad-saludo span{display:block;color:#fff5e4;font-size:12px;font-weight:500}
+#bienvenida[data-navidad="true"] #hora-venezuela{border-color:#dbc99b!important}
+#bienvenida[data-navidad="true"] .barra-progreso-inicio{border-color:#dbc99b}
+#bienvenida[data-navidad="true"]>button.inicio-enlace:not(#boton-admin-oculto){border-color:#e2d3b3;background-image:radial-gradient(circle at 100% 0,#d4af3718,transparent 26%);box-shadow:0 2px 7px #b28a3610}
+#bienvenida[data-navidad="true"]>button.inicio-comprar:not(#boton-admin-oculto){box-shadow:0 0 0 1px #d4af3744,0 3px 12px #c29d4755;animation:navidad-resplandor 2.4s ease-in-out 2}
+@keyframes navidad-resplandor{50%{box-shadow:0 0 0 1px #f1d58b88,0 4px 16px #c29d4780}}
+#bienvenida[data-navidad="true"]:not(.oculto) #navidad-copos{display:block!important;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;border-radius:inherit}
+#navidad-copos i{position:absolute;top:0;left:var(--x);font:normal 12px/1 Arial,sans-serif;color:#b99a56;opacity:0;animation:navidad-nieve 4s linear 1 both;animation-delay:var(--d)}
+@keyframes navidad-nieve{0%{opacity:0;transform:translateY(0)}20%,80%{opacity:.35}100%{opacity:0;transform:translateY(210px)}}
+body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon{position:relative}
+body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon::before{content:"";position:absolute;width:20px;height:13px;left:0;top:-10px;background:#b72836;clip-path:polygon(0 100%,18% 50%,62% 0,100% 100%);transform:rotate(-18deg);pointer-events:none}
+body:has(#bienvenida[data-navidad="true"]:not(.oculto)) #asistente-andino-widget .asistente-widget-icon::after{content:"";position:absolute;width:22px;height:5px;left:0;top:0;background:#fff9e9;border-radius:5px;transform:rotate(-18deg);pointer-events:none}
+@media(prefers-reduced-motion:reduce){#bienvenida[data-navidad="true"]>button.inicio-comprar:not(#boton-admin-oculto),#navidad-copos i{animation:none!important}}
+</style>
 </head>
 <body>
   <div id="overlay-carga" style="
@@ -62,8 +84,24 @@
 </div>
   <!-- Ventana de bienvenida -->
   <section id="bienvenida">
+    <svg id="navidad-guirnalda" viewBox="0 0 360 35" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <defs><g id="navidad-rama" stroke-linecap="round" fill="none">
+        <path d="M0 4 Q18 16 49 9" stroke="#44624a" stroke-width="3"/>
+        <path d="M5 7l3 12M10 10l-2 -8M16 12l5 13M21 13l1 -10M28 13l6 10M34 12l4 -10M41 11l8 8" stroke="#30583e" stroke-width="2"/>
+        <path d="M9 9l8 14M18 13l10 -10M28 13l12 8M39 12l9 -8" stroke="#779361" stroke-width="1.5"/>
+        <circle cx="12" cy="16" r="3" fill="#ba3541" stroke="none"/><circle cx="36" cy="16" r="3" fill="#d1a94b" stroke="none"/>
+        <circle cx="25" cy="11" r="1.8" fill="#fff2bd" stroke="none"/>
+      </g></defs>
+      <path d="M3 5Q90 33 180 12Q270 33 357 5" fill="none" stroke="#c59d48" stroke-width="2"/>
+      <use href="#navidad-rama" x="4" y="2"/><use href="#navidad-rama" x="45" y="8"/><use href="#navidad-rama" x="86" y="9"/><use href="#navidad-rama" x="127" y="5"/>
+      <g transform="translate(360 0) scale(-1 1)"><use href="#navidad-rama" x="4" y="2"/><use href="#navidad-rama" x="45" y="8"/><use href="#navidad-rama" x="86" y="9"/><use href="#navidad-rama" x="127" y="5"/></g>
+      <g fill="#a52a3c" stroke="#d7ad53" stroke-width=".8"><path d="M178 11Q151 -2 159 17Q164 22 178 14L171 32L180 26L186 32L184 14Q200 22 203 15Q207 -2 182 11Z"/><rect x="176" y="8" width="8" height="8" rx="2"/></g>
+      <g fill="#e5c26c"><circle cx="23" cy="9" r="2"/><circle cx="75" cy="19" r="2"/><circle cx="117" cy="15" r="2"/><circle cx="243" cy="15" r="2"/><circle cx="285" cy="19" r="2"/><circle cx="337" cy="9" r="2"/></g>
+    </svg>
+    <div id="navidad-copos" aria-hidden="true"><i style="--x:1%;--d:0s">❄</i><i style="--x:98%;--d:.2s">❄</i><i style="--x:3%;--d:.4s">❄</i><i style="--x:96%;--d:.6s">❄</i><i style="--x:6%;--d:.7s">❄</i><i style="--x:94%;--d:.9s">❄</i></div>
 <img src="assets/logo-bingoandino75.webp" alt="BingoAndino75" class="logo" width="1536" height="1024">
     <img id="imagenPremiosInicio" class="imagen-premios-inicio oculto" alt="Premios">
+    <div id="navidad-saludo"><strong>✦ ¡Feliz Navidad, familia binguera! ✦</strong><span>La magia de la Navidad se vive en Bingo Andino 75.</span></div>
 <div id="hora-venezuela" style="
   margin-top: 15px;
   font-weight: bold;
@@ -661,6 +699,13 @@
 
   <!-- ─── TAB 5: CONFIGURACIÓN ─── -->
   <div id="tab-config" class="tab-content">
+      <div class="panel-section">
+        <h3>🎄 Decoración navideña del inicio</h3>
+        <label style="display:block;margin:12px 0"><input type="checkbox" id="navidad-control" disabled> Activar decoración navideña durante diciembre de 2026</label>
+        <button type="button" id="navidad-guardar" class="btn-primary" disabled>Guardar decoración</button>
+        <p id="navidad-estado" role="status" aria-live="polite">Consultando configuración…</p>
+        <p style="font-size:12px">Solo cambia el aspecto del inicio. Los visitantes verán los cambios al volver a cargar la página. Se desactiva automáticamente al terminar diciembre.</p>
+      </div>
     <div class="panel-section">
       <div class="section-header">
         <h3>🔗 Enlaces y Redes</h3>
@@ -786,7 +831,61 @@
 <script src="inicio-flyer.js?v=20261025-compacto-1"></script>
 <script src="verificar-enlace.js?v=20261027-1"></script>
 <script src="asistente-widget.js?v=20261028-17"></script>
-<script src="premios-pagados.js?v=20261110-conexion-1"></script></body>
+<script src="premios-pagados.js?v=20261110-conexion-1"></script>
+<script id="control-navidad-2026">
+(function(){
+  'use strict';
+  const clave='modo_navidad_2026';
+  const inicio=document.getElementById('bienvenida');
+  const control=document.getElementById('navidad-control');
+  const guardar=document.getElementById('navidad-guardar');
+  const estado=document.getElementById('navidad-estado');
+  if(!inicio||!control||!guardar||!estado)return;
+  function esTemporada(){
+    const fecha=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Caracas',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+    return fecha.some(p=>p.type==='year'&&p.value==='2026')&&fecha.some(p=>p.type==='month'&&p.value==='12');
+  }
+  function aplicar(valor){
+    inicio.dataset.navidad=String(valor&&esTemporada());
+    control.checked=valor;
+  }
+  async function cargar(){
+    try{
+      const {data,error}=await window.supabase.from('configuracion').select('valore,valor').eq('clave',clave).maybeSingle();
+      if(error)throw error;
+      aplicar(data?String(data.valore??data.valor)==='true':true);
+      control.disabled=false;
+      guardar.disabled=false;
+      estado.textContent='Configuración disponible.';
+    }catch(error){
+      aplicar(false);
+      control.disabled=true;
+      guardar.disabled=true;
+      estado.textContent='No se pudo consultar la decoración. Recarga la página para intentarlo.';
+    }
+  }
+  guardar.addEventListener('click',async function(){
+    if(guardar.disabled)return;
+    const valor=control.checked;
+    guardar.disabled=true;control.disabled=true;
+    estado.textContent='Guardando decoración…';
+    try{
+      if(typeof verificarSesionAdmin!=='function'||!await verificarSesionAdmin())throw new Error('Sesión no válida.');
+      if(!await setConfigValue(clave,String(valor)))throw new Error('No guardado.');
+      aplicar(valor);
+      estado.textContent='Decoración guardada. Se refleja al recargar el inicio.';
+    }catch(error){
+      estado.textContent='No se pudo guardar. Comprueba la sesión y vuelve a intentarlo.';
+    }finally{
+      guardar.disabled=false;control.disabled=false;
+    }
+  });
+  // No participa en la carga principal ni en los flujos de compra.
+  aplicar(false);
+  cargar();
+})();
+</script>
+</body>
 </html>
 
 
