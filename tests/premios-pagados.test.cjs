@@ -9,10 +9,10 @@ test('publicación retirada o vacía no descarga imágenes; datos maliciosos se 
 test('compartir usa el anuncio claro, la fecha elegida y el enlace con vista previa de pagos',async()=>{
  const t=setup();try{await t.w.abrirPremiosPagados('2026-10-31');let enviado;
  t.w.navigator.share=async value=>{enviado=value;};await t.w.document.getElementById('pp-compartir').onclick();
- assert.match(enviado.text,/Así pagamos a nuestros ganadores/);assert.match(enviado.text,/31 de octubre de 2026/);assert.match(enviado.text,/Toca el enlace para ver los pagos/);
- assert.equal(enviado.url,'https://bingoandino75.com/premios/?premios=2026-10-31');
+ assert.match(enviado.text,/Familia binguera/);assert.match(enviado.text,/31 de octubre de 2026/);assert.match(enviado.text,/Consulta los pagos aquí/);assert.doesNotMatch(enviado.text,/Así pagamos a nuestros ganadores/);
+ assert.equal(enviado.url,'https://bingoandino75.com/premios/?premios=2026-10-31&v=2');
  delete t.w.navigator.share;Object.defineProperty(t.w.navigator,'clipboard',{value:{writeText:async value=>{enviado=value;}}});
- await t.w.document.getElementById('pp-compartir').onclick();assert.ok(enviado.endsWith('https://bingoandino75.com/premios/?premios=2026-10-31'));
+ await t.w.document.getElementById('pp-compartir').onclick();assert.ok(enviado.endsWith('https://bingoandino75.com/premios/?premios=2026-10-31&v=2'));
  }finally{t.w.close();}
 });
 
@@ -23,5 +23,5 @@ test('la página de vista previa conserva fecha válida y rechaza destinos o fec
   vm.runInNewContext(source,{URL,Date,Number,document:{getElementById:id=>fields[id]},window:{location:{href:'https://bingoandino75.com/premios/?premios='+encodeURIComponent(query),origin:'https://bingoandino75.com',replace:u=>{destino=u;}}}});
   assert.equal(destino,expected);
  }
- const html=read('premios/index.html');assert.match(html,/og:title.*Así pagamos/);assert.doesNotMatch(html,/Compra tus cartones/);
+ const html=read('premios/index.html');assert.match(html,/og:title.*Comprobantes oficiales de pago/);assert.match(html,/og:image.*portada-premios-pagados-20261210\.jpg/);assert.match(html,/og:image:width.*1200/);assert.match(html,/og:image:height.*630/);assert.doesNotMatch(html,/Compra tus cartones/);
 });
