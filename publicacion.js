@@ -221,24 +221,22 @@ function compartir(container,fecha,payload){
 }
 async function cargarGanadoresCompartibles() {
   const box=document.getElementById('listaGanadores');box.replaceChildren();
-  const tools=document.createElement('details');tools.className='ganadores-historial';const summary=document.createElement('summary');summary.textContent='Consultar otra fecha';tools.appendChild(summary);box.appendChild(tools);const status=document.createElement('div');status.className='ganadores-estado';status.textContent='Cargando historial…';tools.appendChild(status);
+  const tools=document.createElement('details');tools.className='ganadores-historial';const summary=document.createElement('summary');summary.textContent='📅 Consultar sorteos anteriores';summary.style.cssText='box-sizing:border-box;width:100%;min-height:54px;padding:14px 12px;border:2px solid #d4af37;border-radius:12px;background:#4b174f;color:#ffe49a;font-size:clamp(17px,4.5vw,22px);font-weight:700;text-align:center;line-height:1.35;cursor:pointer;list-style-position:inside;margin:0 auto 12px';tools.appendChild(summary);box.appendChild(tools);const status=document.createElement('div');status.className='ganadores-estado';status.textContent='Cargando historial…';tools.appendChild(status);
   const {data,error}=await root.supabase.from('resultados_publicos_con_nombres').select('fecha').order('fecha',{ascending:false}).limit(100);
-  if(error){status.textContent='No se pudo cargar el historial. Intenta nuevamente.';return}
-  if(!data.length){status.textContent='Aún no hay resultados publicados.';return}
+  if(error){tools.open=true;status.textContent='No se pudo cargar el historial. Intenta nuevamente.';return}
+  if(!data.length){tools.open=true;status.textContent='Aún no hay resultados publicados.';return}
   status.textContent='Selecciona la fecha del sorteo';
-  const select=document.createElement('select');select.setAttribute('aria-label','Fecha del sorteo');
-  data.forEach(r=>{const o=document.createElement('option');o.value=r.fecha;o.textContent=r.fecha.split('-').reverse().join('/');select.appendChild(o)});
-  tools.appendChild(select);const fecha=document.createElement('input');fecha.type='date';fecha.setAttribute('aria-label','Buscar cualquier fecha publicada');fecha.value=fechaEnlace()||select.value;if(Array.from(select.options).some(o=>o.value===fecha.value))select.value=fecha.value;tools.appendChild(fecha);const results=document.createElement('div');box.appendChild(results);
+  const fecha=document.createElement('input');fecha.type='date';fecha.setAttribute('aria-label','Fecha del sorteo');fecha.value=fechaEnlace()||data[0].fecha;fecha.style.cssText='box-sizing:border-box;width:100%;max-width:none;min-height:54px;padding:12px;border:1px solid #d4af37;border-radius:10px;background:#fffdf8;color:#4b174f;font-size:20px;margin:8px 0 12px';tools.appendChild(fecha);const results=document.createElement('div');box.appendChild(results);
   let request=0;
   async function cargar(){
     const current=++request;const elegida=fecha.value;results.textContent='Cargando resultados…';
     const {data,error}=await root.supabase.from('resultados_publicos_con_nombres').select('resultado').eq('fecha',elegida).single();
     if(current!==request)return;
-    if(error){results.textContent='No se pudieron cargar los resultados.';return}
+    if(error){tools.open=true;results.textContent=error.code==='PGRST116'?'No hay resultados publicados para esta fecha. Elige otra fecha.':'No se pudieron cargar los resultados. Intenta nuevamente.';return}
     mostrar(results,data.resultado);
     compartir(results,elegida,data.resultado);
   }
-  select.onchange=()=>{fecha.value=select.value;cargar()};fecha.onchange=cargar;await cargar();
+  fecha.onchange=()=>{if(!fecha.value)return;tools.open=false;return cargar()};await cargar();
 }
 
 function abrirEnlace(){

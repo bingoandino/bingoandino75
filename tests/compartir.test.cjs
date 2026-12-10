@@ -15,8 +15,8 @@ test('el enlace compartido abre su fecha aunque ya no esté entre las cien recie
 });
 test('copia fecha y enlace exactos sin datos bancarios y cambia al elegir otro sorteo',async()=>{
  const f=fixture('?ganadores=2026-10-23&secreto=NO-COPIAR');try{let copied;Object.defineProperty(f.w.navigator,'clipboard',{value:{writeText:async text=>{copied=text;}}});await f.w.cargarGanadores();await f.w.document.querySelector('[data-accion=copiar]').onclick();assert.match(copied,/https:\/\/bingoandino75.com\/\?ganadores=2026-10-23/);assert.doesNotMatch(copied,/NO-COPIAR|PRIVADO|secreto/);assert.match(f.w.document.querySelector('[role="status"]').textContent,/Mensaje copiado/);
- const input=f.w.document.querySelector('input[type=date]');input.value='2026-10-24';await input.onchange();await f.w.document.querySelector('[data-accion=copiar]').onclick();assert.match(copied,/ganadores=2026-10-24/);
- f.fail();input.value='2026-10-22';await input.onchange();assert.equal(f.w.document.querySelector('.ganadores-compartir'),null);
+ const input=f.w.document.querySelector('input[type=date]');const historial=input.closest('details');assert.equal(historial.querySelectorAll('input,select').length,1);historial.open=true;input.value='2026-10-24';await input.onchange();assert.equal(historial.open,false);await f.w.document.querySelector('[data-accion=copiar]').onclick();assert.match(copied,/ganadores=2026-10-24/);
+ f.fail();input.value='2026-10-22';await input.onchange();assert.equal(f.w.document.querySelector('.ganadores-compartir'),null);assert.equal(historial.open,true);
  }finally{f.close();}
 });
 test('si se deniega el portapapeles ofrece copiar manualmente y no afirma que publicó',async()=>{

@@ -8,7 +8,7 @@ test('lector público usa únicamente resultados_publicos_con_nombres y renderiz
  w.eval(read('publicacion.js'));
  const web=fs.readFileSync(path.join(__dirname,'../script.js'),'utf8');
  w.eval('var supabase=window.supabase;'+web.slice(web.indexOf('async function cargarGanadores()'),web.indexOf('\nfunction toggleFormularioGanador')));
- await w.cargarGanadores();assert.deepEqual(queried,['resultados_publicos_con_nombres','resultados_publicos_con_nombres']);assert.match(w.document.body.textContent,/Ana Prueba/);assert.match(w.document.body.textContent,/Cartón 3/);assert.ok(w.document.querySelector('select[aria-label="Fecha del sorteo"]'));
+ await w.cargarGanadores();assert.deepEqual(queried,['resultados_publicos_con_nombres','resultados_publicos_con_nombres']);assert.match(w.document.body.textContent,/Ana Prueba/);assert.match(w.document.body.textContent,/Cartón 3/);assert.ok(w.document.querySelector('input[type=date][aria-label="Fecha del sorteo"]'));assert.equal(w.document.querySelectorAll('.ganadores-historial input,.ganadores-historial select').length,1);assert.match(w.document.querySelector('.ganadores-historial summary').textContent,/Consultar sorteos anteriores/);
  }finally{w.close()}
 });
 test('el diseño distingue el total compartido del premio individual y conserva todos los nombres como texto',()=>{
