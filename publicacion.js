@@ -89,6 +89,21 @@ function componerGanadores(payload){
  const ordered=[...payload.grupos.filter(g=>g.tipo==='ronda'),...payload.grupos.filter(g=>g.tipo==='final'),...payload.grupos.filter(g=>!['ronda','final'].includes(g.tipo))];
  for(const g of ordered){
   if(!g.ganadores?.length)continue;
+  // El pozo combinado es un desglose informativo; nunca otro grupo de pago.
+  const pozo=payload.pozo_incluido;
+  if(pozo&&['ronda','final'].includes(g.tipo)&&Number(pozo.ronda)===g.orden&&
+     Number(pozo.premio_ronda)>0&&Number(pozo.premio_pozo)>0&&
+     Number(pozo.premio_ronda)+Number(pozo.premio_pozo)===Number(pozo.total)&&
+     g.ganadores.reduce((n,w)=>n+w.premio_centimos,0)===Number(pozo.total)*100){
+   const banner=node('g',{class:'resultado-pozo-incluido','data-tipo':'pozo-incluido'});
+   rect(M,y,CW,194,'url(#ganadores-gold)','#b88621',20,banner);
+   text(W/2,y+43,'¡POZO ACUMULADO GANADO!',38,'#4b174f',800,'middle','ganadores-categoria',banner);
+   rect(M+180,y+57,CW-360,57,'url(#ganadores-teal)','none',18,banner);
+   text(W/2,y+98,bs(Number(pozo.premio_pozo)*100),45,'#ffe08b',800,'middle','ganadores-premio',banner);
+   text(W/2,y+140,titulo(g)+' · Premio base: '+bs(Number(pozo.premio_ronda)*100),28,'#4b174f',700,'middle','',banner);
+   text(W/2,y+176,'Incluido en los '+bs(Number(pozo.total)*100)+' de abajo',26,'#4b174f',600,'middle','',banner);
+   y+=207;
+  }
   const group=node('g',{class:'resultado-publico resultado-'+g.tipo,'data-tipo':g.tipo});
   const same=g.ganadores.every(w=>w.premio_centimos===g.ganadores[0].premio_centimos);
   const individual=g.tipo==='consolacion'&&same;
