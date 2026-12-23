@@ -1791,7 +1791,7 @@ async function guardarPrecioPorCarton() {
   } else {
     alert('Precio actualizado correctamente');
     precioPorCarton = nuevoPrecio;
-    await cargarPrecioPorCarton();
+    window.invalidarConfiguracionInicio?.();
   }
 }
 
@@ -2004,7 +2004,7 @@ function actualizarPreseleccion() {
   }
 
   input.value = cant;
-  monto.textContent = (cant * precioPorCarton).toFixed(2);
+  monto.textContent = precioVerificado ? (cant * precioPorCarton).toFixed(2) : '—';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2083,8 +2083,84 @@ function isTrue(v) {
   return v === true || v === 'true' || v === 1 || v === '1';
 }
 
+// El precio de inicio puede pertenecer a otro sorteo si la pestaña quedó abierta.
+const pasosConMonto = ['cantidad', 'cartones', 'pago'];
+let precioVerificado = false;
+let consultaPrecio = null;
+let cambioEnPago = false;
+let navegacionCompra = 0;
+const avisoPrecio = 'No pudimos verificar el monto. Revisa tu conexión e inténtalo de nuevo. Si ya pagaste, no repitas el pago.';
+
+function pasoConMontoVisible() {
+  return pasosConMonto.find(id => document.getElementById(id)?.matches('section:not(.oculto)'));
+}
+
+function pintarMontoPago() {
+  const completo = usuario.cartones.length > 0 && usuario.cartones.length === cantidadPermitida;
+  const disponible = precioVerificado && completo;
+  const promo = getPromocionSeleccionada();
+  const total = promo ? promo.precio : usuario.cartones.length * precioPorCarton;
+  document.getElementById('monto-pago').textContent = disponible ? total.toFixed(2) : '—';
+  document.getElementById('btnCopiarTodoPago').disabled = !disponible;
+  document.getElementById('aviso-cambio-precio').hidden = !disponible || !cambioEnPago;
+}
+
+function pintarPrecioVisible(estado) {
+  const paso = pasoConMontoVisible();
+  if (!paso) return;
+  if (paso === 'cantidad') actualizarPreseleccion();
+  if (paso === 'cartones') actualizarMonto();
+  if (paso === 'pago') pintarMontoPago();
+  const aviso = document.getElementById('estado-precio');
+  const monto = document.getElementById({cantidad:'monto-preseleccion',cartones:'monto-total',pago:'monto-pago'}[paso]);
+  monto.closest('p').after(aviso);
+  aviso.hidden = estado === 'listo';
+  aviso.querySelector('span').textContent = estado === 'error' ? avisoPrecio : 'Verificando monto…';
+  aviso.querySelector('button').hidden = estado !== 'error';
+}
+
+// Consulta independiente de la caché de inicio. Una respuesta atrasada nunca
+// puede sustituir el resultado de una comprobación más reciente.
+function verificarPrecioCompra() {
+  precioVerificado = false;
+  pintarPrecioVisible('consultando');
+  const actual = esperarEtapaCompra(() => supabase.from('configuracion')
+    .select('clave,valore,valor').in('clave', ['precio_carton','ventas_abierta']),
+    12000, avisoPrecio).then(({data, error}) => {
+    if (error || !Array.isArray(data)) throw new Error(avisoPrecio);
+    const precio = Number(data.find(f => f.clave === 'precio_carton')?.valore);
+    if (!Number.isFinite(precio) || precio <= 0) throw new Error(avisoPrecio);
+    const ventas = data.find(f => f.clave === 'ventas_abierta');
+    return {precio, abierta:isTrue(ventas?.valore ?? ventas?.valor)};
+  }).catch(() => null).then(resultado => {
+    if (actual !== consultaPrecio) return consultaPrecio;
+    if (resultado) {
+      if (pasoConMontoVisible() === 'pago' && resultado.precio !== precioPorCarton) cambioEnPago = true;
+      precioPorCarton = resultado.precio;
+      precioVerificado = true;
+    }
+    pintarPrecioVisible(resultado ? 'listo' : 'error');
+    return resultado;
+  });
+  consultaPrecio = actual;
+  return actual;
+}
+
+function refrescarPrecioVisible() {
+  if (sistemaListo && !document.hidden && pasoConMontoVisible()) verificarPrecioCompra();
+}
+document.addEventListener('visibilitychange', refrescarPrecioVisible);
+window.addEventListener('pageshow', evento => { if (evento.persisted) refrescarPrecioVisible(); });
+window.addEventListener('online', refrescarPrecioVisible);
+window.addEventListener('offline', () => {
+  consultaPrecio = null;
+  precioVerificado = false;
+  pintarPrecioVisible('error');
+});
+
 async function mostrarVentana(id) {
   if (!sistemaListo) return;
+  const turno = ++navegacionCompra;
   if (id === 'top-compradores') {
   await cargarTopCompradores();
      activarTopCompradoresRealtime()
@@ -2094,16 +2170,17 @@ async function mostrarVentana(id) {
     return;
   }
   
-  // 1) Si va a CARTONES, valida ventas_abierta
-  if (id === 'cartones') {
-    const { data } = await supabase
-      .from('configuracion')
-      .select('valore, valor')
-      .eq('clave', 'ventas_abierta')
-      .single();
-
-    const ventasAbierta = data ? (data.valore ?? data.valor ?? 'true') : 'true';
-    if (!isTrue(ventasAbierta)) {
+  if (pasosConMonto.includes(id)) {
+    const anterior = precioPorCarton;
+    const origen = document.querySelector('section:not(.oculto)');
+    const resultado = await verificarPrecioCompra();
+    if (turno !== navegacionCompra || origen?.classList.contains('oculto')) return;
+    if (!resultado) {
+      if (!pasoConMontoVisible()) alert(avisoPrecio);
+      return false;
+    }
+    if (id === 'pago') cambioEnPago = anterior !== resultado.precio || (origen?.id === 'pago' && cambioEnPago);
+    if (id === 'cartones' && !resultado.abierta) {
       alert('Las ventas están cerradas');
       document.querySelectorAll('section').forEach(s => s.classList.add('oculto'));
       document.getElementById('bienvenida').classList.remove('oculto');
@@ -2140,13 +2217,12 @@ requestAnimationFrame(() => {
   }
   
   if (id === 'pago') {
-    const promo = getPromocionSeleccionada();
-    const monto = promo ? promo.precio : (usuario.cartones.length * (precioPorCarton || 0));
-    document.getElementById('monto-pago').textContent = monto.toFixed(2);
-     iniciarContadorReserva(5);
+    pintarMontoPago();
+    iniciarContadorReserva(5);
   }
   
   if (id === 'cartones') {
+    actualizarMonto();
     await cargarCartones();
   }
 
@@ -2388,7 +2464,8 @@ function actualizarMonto() {
   }
   
   const nodo = document.getElementById('monto-total');
-  if (nodo) nodo.textContent = total.toFixed(2);
+  if (nodo) nodo.textContent = precioVerificado ? total.toFixed(2) : '—';
+  if (pasoConMontoVisible() === 'pago') pintarMontoPago();
 }
 
 // ==================== FUNCIONES DE PAGO ====================
@@ -3080,8 +3157,14 @@ if (!PagoBanco || !PagoTelefono || !PagoCedula) {
   throw new Error('Debes registrar tu Pago Móvil para el pago ganador.');
 }
 
-guardarDatosPagoClienteAutomatico();
-   const archivoOriginal = await obtenerComprobanteSeguro();
+    const precioAlEnviar = precioPorCarton;
+    const vigente = await verificarPrecioCompra();
+    if (!vigente) throw new Error(avisoPrecio);
+    if (vigente.precio !== precioAlEnviar) {
+      throw new Error('El precio cambió. Revisa el monto antes de enviar. Si ya pagaste otro monto, no vuelvas a pagar y contacta a soporte.');
+    }
+    guardarDatosPagoClienteAutomatico();
+    const archivoOriginal = await obtenerComprobanteSeguro();
 
 // Convierte, verifica y reintenta antes de subir a Supabase.
 const resultadoComprobante = await esperarEtapaCompra(() => prepararComprobanteSeguro(
@@ -3207,6 +3290,7 @@ if (duplicados.length > 0) {
   mostrarVentana('cartones');
   return;
 }
+    if (!precioVerificado || precioPorCarton !== precioAlEnviar) throw new Error(avisoPrecio);
     window.estadoEnvioCompra.compra = { cedula: cedulaLimpia, referencia4dig, cartones: [...cartonesEnviar] };
     window.estadoEnvioCompra.fase = 'enviando';
     boton.textContent = 'Confirmando tu compra…';
@@ -5504,6 +5588,7 @@ Cédula: ${cedula}`;
 }
 
 function copiarTodoPagoMovil() {
+  if (!precioVerificado || document.getElementById('btnCopiarTodoPago').disabled) return;
     const banco = document.getElementById('adminPagoBanco')?.textContent || '';
   const telefono = document.getElementById('adminPagoTelefono')?.textContent || '';
   const cedula = document.getElementById('adminPagoCedula')?.textContent || '';

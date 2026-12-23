@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="styles.css?v=20261106-campos-pago-20261106-admin-recuperar-1-20261118-pago-compacto">
   <link rel="stylesheet" href="publicacion.css?v=20261025-dorado-1">
   <link rel="stylesheet" href="tema.css?v=20261026-cartones-contraste-1-20261106-admin-recuperar-1">
-  <style>#textoCompartirAprobados[hidden]{display:none!important}</style>
+  <style>#textoCompartirAprobados[hidden],#estado-precio[hidden],#estado-precio button[hidden],#aviso-cambio-precio[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="asistente-widget.css?v=20261028-2">
 <link rel="stylesheet" href="admin-compacto.css?v=20261102-buscar-1-20261106-admin-recuperar-1">
 <script src="admin-compacto.js?v=20261031-1-20261106-admin-recuperar-1" defer></script>
@@ -268,6 +268,10 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
 
   <p>Total a pagar: <strong><span id="monto-preseleccion">0</span> Bs</strong></p>
 
+  <div id="estado-precio" role="status" hidden style="background:#fff4db;color:#421962;border-radius:12px;padding:10px;margin:8px 0">
+    <span></span>
+    <button type="button" onclick="refrescarPrecioVisible()">Reintentar</button>
+  </div>
   <div id="promoBox" class="oculto" style="margin: 20px 0;">
     <h3 style="color: #FFA500; margin-bottom: 15px;">🎯 Promociones Disponibles</h3>
     <div class="grid-promociones">
@@ -361,7 +365,9 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
     <p class="monto-destacado">
       Monto a pagar: <strong><span id="monto-pago"></span> Bs</strong>
     </p>
-<!-- Después de los datos del Pago Móvil y antes del monto -->
+    <div id="aviso-cambio-precio" role="alert" hidden style="background:#fff4db;color:#421962;border-radius:12px;padding:12px;margin:8px 0">
+      El precio del cartón cambió. Revisa el nuevo monto. Si ya pagaste otro monto, no vuelvas a pagar y contacta a soporte.
+    </div>
 <button type="button" id="btnCopiarTodoPago" class="btn-copiar-todo" onclick="copiarTodoPagoMovil()">
   📋 Copiar todo
 </button>
@@ -887,14 +893,18 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
   const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho';
 
 
-  window.supabase = supabase.createClient(supabaseUrl, supabaseKey);
+  window.supabase = supabase.createClient(supabaseUrl, supabaseKey, {
+    global: { fetch: (url, opciones) => String(url).includes('/rest/v1/configuracion?')
+      ? fetch(url, {...opciones, cache: 'no-store'})
+      : fetch(url, opciones) }
+  });
 </script>
 
 
 <script src="publicacion.js?v=20261214-pozo-desglose"></script>
 <script src="jugar/acceso.js?v=20261026-real-1"></script>
-<script src="referencia.js?v=20261031-reenvios-1-20261106-admin-recuperar-1-20261118-pegar-20261127-reserva-reloj"></script>
-<script src="script.js?v=20261106-campos-pago-20261106-admin-recuperar-1-20261117-comprobante-android-1-20261118-permisos-1-20261119-original-20261127-reserva-reloj-20261210-historial-marfil"></script>
+<script src="referencia.js?v=20261031-reenvios-1-20261106-admin-recuperar-1-20261118-pegar-20261127-reserva-reloj-20261223-precio"></script>
+<script src="script.js?v=20261106-campos-pago-20261106-admin-recuperar-1-20261117-comprobante-android-1-20261118-permisos-1-20261119-original-20261127-reserva-reloj-20261210-historial-marfil-20261223-precio"></script>
 
 <script src="enlaces-inicio.js?v=20261026-enlaces-1"></script>
 <script src="reset-key.js?v=20261117-diez-compras-1"></script>

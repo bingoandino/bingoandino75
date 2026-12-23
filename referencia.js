@@ -315,11 +315,12 @@
         .on('postgres_changes', {event: '*', schema: 'public', table: 'configuracion'}, payload => {
           global.invalidarConfiguracionInicio?.();
           const claves = [payload.new?.clave, payload.old?.clave].filter(Boolean);
+          if (!claves.length || claves.includes('precio_carton')) global.refrescarPrecioVisible?.();
           if (!claves.length || claves.some(clave => ['mostrar_barra_progreso', 'total_cartones'].includes(clave))) { invalidarConfig(); programar(); }
         })
         .subscribe(estado => {
           if (estado === 'SUBSCRIBED') {
-            if (conectadoAntes) { invalidarConfig(); programar(); }
+            if (conectadoAntes) { invalidarConfig(); programar(); global.refrescarPrecioVisible?.(); }
             conectadoAntes = true;
           }
         });
@@ -1079,7 +1080,12 @@
         aplicar(validas);
         if(seleccion.some(n=>consulta.enviadas.has(n))){usuario.cartones=[];sellos.clear();vence=0;borrar();await abrir.call(global,'usuario');document.getElementById('consulta-cedula').value=cedula;avisar('✅ Recibimos tu compra. Aquí puedes ver el estado de tu pago y tus cartones.');return;}
         const completa=numeros().length===cantidadPermitida&&vence>ahoraServidor();
-        await abrir.call(global,borrador.etapa==='inscripcion'?'inscripcion':completa&&borrador.etapa==='pago'?'pago':numeros().length?'cartones':'cantidad');
+        const abierto=await abrir.call(global,borrador.etapa==='inscripcion'?'inscripcion':completa&&borrador.etapa==='pago'?'pago':numeros().length?'cartones':'cantidad');
+        if (abierto === false) { recuperado=false; return; }
+        if (completa && borrador.etapa==='pago' && Number(borrador.precio)!==precioPorCarton && pasoConMontoVisible()==='pago') {
+          cambioEnPago=true;
+          pintarMontoPago();
+        }
         pintarSeleccion();arrancarReloj();restaurando=false;guardar();caja.remove();
         avisar(completa?'Recuperamos tus datos y la reserva vigente. Revisa el monto y vuelve a seleccionar el archivo del comprobante; el navegador no conserva ese archivo al recargar.':'Recuperamos tus datos. Los cartones vencidos o no confirmados no se recuperaron. Revisa la cantidad y vuelve a elegir los que falten. Si ya pagaste, contacta a soporte antes de pagar nuevamente.');
       }catch{avisar('No se pudo recuperar la compra. Revisa tu conexión y vuelve a pulsar Retomar compra.');}
