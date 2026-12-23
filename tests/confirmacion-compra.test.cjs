@@ -1,3 +1,4 @@
+const precios=require('./precio-fixture.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -5,7 +6,7 @@ const {JSDOM}=require('jsdom');
 const source=fs.readFileSync('script.js','utf8');
 const core=source.slice(source.indexOf('// Una respuesta perdida'),source.indexOf('// ==================== fUNCIONES DE USUARIO'));
 function fixture({lost=false,queryFails=false,rejected=false,hangUpload=false,hangPrepare=false,hangInsert=false,hangLookup=false}={}) {
- const dom=new JSDOM(`<section id="pago"><h2>Enviar pago</h2><div id="contadorReserva"></div><input id="nombre"><input id="telefono"><input id="cedula"><input id="referido"><input id="cantidadCartones" value="25"><input id="referencia4dig" value="00001234"><input id="pago_banco" value="0105"><input id="pago_telefono" value="04141234567"><input id="pago_cedula" value="12345678"><input id="comprobante" type="file"><button id="btnEnviarComprobante">Enviar comprobante</button></section><section id="cartones" class="oculto"><h2>Cartones</h2><div id="contenedor-cartones"></div></section>`,{url:'https://example.test',runScripts:'outside-only'});
+ const dom=new JSDOM(`<section id="pago">${precios.camposPago}<h2>Enviar pago</h2><div id="contadorReserva"></div><input id="nombre"><input id="telefono"><input id="cedula"><input id="referido"><input id="cantidadCartones" value="25"><input id="referencia4dig" value="00001234"><input id="pago_banco" value="0105"><input id="pago_telefono" value="04141234567"><input id="pago_cedula" value="12345678"><input id="comprobante" type="file"><button id="btnEnviarComprobante">Enviar comprobante</button></section><section id="cartones" class="oculto"><h2>Cartones</h2><div id="contenedor-cartones"></div></section>`,{url:'https://example.test',runScripts:'outside-only'});
  const w=dom.window;const cards=Array.from({length:25},(_,i)=>i+1),calls={insert:0,upload:0,release:0,alerts:[]};let saved=null;
  w.eval('var usuario={nombre:"Cliente Prueba",telefono:"04141234567",cedula:"12345678",referido:"",cartones:[]},timerReserva=null,cantidadPermitida=25,precioPorCarton=890,versionCartones="1",modoCartones="libre",cantidadFijaCartones=1,totalCartones=800;');
  w.usuario.cartones=cards;
@@ -14,9 +15,10 @@ function fixture({lost=false,queryFails=false,rejected=false,hangUpload=false,ha
  w.ReferenciaBancaria={ultimos4:value=>value.slice(-4)};w.guardarDatosPagoClienteAutomatico=()=>{};
  w.prepararComprobanteSeguro=async()=>hangPrepare?new Promise(()=>{}):({archivo:{},extension:'jpg',contentType:'image/jpeg'});w.getPromocionSeleccionada=()=>null;
  w.alert=message=>calls.alerts.push(message);w.console.error=()=>{};w.mostrarVentana=async()=>{};w.cargarCartones=async()=>{};w.iniciarContadorReserva=()=>{};w.actualizarMonto=()=>{};w.toggleCarton=async()=>{throw Error('No debe cambiar una compra enviada');};w.seleccionarAleatorioSeguro=w.toggleCarton;
- w.supabase={storage:{from(){return {upload:async()=>{calls.upload++;return hangUpload?new Promise(()=>{}):{};},getPublicUrl:()=>({data:{publicUrl:'https://example.test/proof.jpg'}})};}},rpc:async()=>{calls.release++;return {data:true};},from(table){let fields;const q={select(value){fields=value;return q;},eq(){return q;},in(){return q;},then(resolve,reject){let result;
+ w.supabase={storage:{from(){return {upload:async()=>{calls.upload++;return hangUpload?new Promise(()=>{}):{};},getPublicUrl:()=>({data:{publicUrl:'https://example.test/proof.jpg'}})};}},rpc:async name=>{if(name==='rpc_hora_reserva_ms')return {data:Date.now()};calls.release++;return {data:true};},from(table){let fields;const q={select(value){fields=value;return q;},eq(){return q;},in(){return q;},then(resolve,reject){let result;
    if(fields.includes('referencia4dig')&&hangLookup)return new Promise(()=>{});
-   if(table==='cartones')result={data:cards.map(numero=>({numero,cedula:'12345678',reserved_at:new Date().toISOString(),partida_id:null}))};
+   if(table==='configuracion')result=precios.configuracion(calls.precio??890);
+   else if(table==='cartones')result={data:cards.map(numero=>({numero,cedula:'12345678',reserved_at:new Date().toISOString(),partida_id:null}))};
    else if(fields.includes('referencia4dig')&&queryFails)result={error:{message:'offline'}};
    else result={data:saved?[saved]:[]};
    return Promise.resolve(result).then(resolve,reject);
@@ -24,7 +26,7 @@ function fixture({lost=false,queryFails=false,rejected=false,hangUpload=false,ha
  w.obtenerComprobanteSeguro=async()=>w.document.getElementById('comprobante').files[0];
  w.esArchivoInaccesible=()=>false;
  w.estadoSeleccionComprobante=()=>{};
- w.eval(core);
+ w.eval('var sistemaListo=true;'+precios.precio+core);
  const helper=fs.readFileSync('referencia.js','utf8');
  // Instala tanto el bloqueo de envío como la recuperación y sus relojes reales.
  w.eval(helper.slice(helper.indexOf('// Solo tiempos')));
@@ -96,4 +98,43 @@ test('el aviso rojo se retira al corregir y mantiene los datos recordados',()=>{
   assert.equal(phone.getAttribute('aria-invalid'),'false');assert.equal(d.getElementById('pago_telefono-error').hidden,true);
   assert.equal(JSON.parse(w.localStorage.getItem('pago_movil_cliente')).telefono,'04141234567');
  }finally{f.close();}
+});
+
+test('si cambia el precio antes del envío, se muestra el nuevo monto sin subir ni registrar', async()=>{
+  const f=fixture();
+  try {
+    f.calls.precio=950;
+    await f.w.enviarComprobante();
+    assert.equal(f.calls.upload,0);
+    assert.equal(f.calls.insert,0);
+    assert.equal(f.w.document.getElementById('monto-pago').textContent,'23750.00');
+    assert.equal(f.w.document.getElementById('aviso-cambio-precio').hidden,false);
+    assert.match(f.calls.alerts[0],/no vuelvas a pagar/i);
+  } finally { f.close(); }
+});
+
+test('al volver a la pestaña se verifica el precio y se impide copiar un monto inválido', async()=>{
+  const f=fixture();
+  try {
+    const w=f.w;
+    Object.defineProperty(w.document,'hidden',{value:false,configurable:true});
+    f.calls.precio=950;
+    w.document.dispatchEvent(new w.Event('visibilitychange'));
+    await new Promise(setImmediate);
+    const monto=w.document.getElementById('monto-pago');
+    const copiar=w.document.getElementById('btnCopiarTodoPago');
+    assert.equal(monto.textContent,'23750.00');
+    assert.equal(copiar.disabled,false);
+    f.calls.precio=0;
+    await w.verificarPrecioCompra();
+    assert.equal(monto.textContent,'—');
+    assert.equal(copiar.disabled,true);
+    assert.equal(w.document.getElementById('estado-precio').hidden,false);
+    f.calls.precio=960;
+    w.dispatchEvent(new w.Event('online'));
+    await new Promise(setImmediate);
+    assert.equal(monto.textContent,'24000.00');
+    assert.equal(copiar.disabled,false);
+    assert.equal(f.calls.insert,0);
+  } finally { f.close(); }
 });
