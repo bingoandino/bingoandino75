@@ -25,7 +25,11 @@ test('guarda campos de la compra sin copiar archivo ni datos bancarios y sin con
  const f=fixture();try{f.w.document.getElementById('nombre').dispatchEvent(new f.w.Event('input',{bubbles:true}));const value=JSON.parse(f.save());assert.equal(value.campos.cedula,'12345678');assert.equal(f.calls.reads,0);assert.equal(/pago_banco|comprobante|dato privado/.test(f.save()),false);}finally{f.close();}
 });
 test('el contador usa el vencimiento del servidor y no reinicia al volver a pago ni al regresar a la pestaña',async()=>{
- const f=fixture();try{await selected(f);assert.match(f.w.document.getElementById('contadorReserva').textContent,/4:00/);f.setNow(f.now+30000);await f.w.mostrarVentana('pago');assert.match(f.w.document.getElementById('contadorReserva').textContent,/3:30/);f.setNow(f.now+30000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));assert.match(f.w.document.getElementById('contadorReserva').textContent,/3:00/);}finally{f.close();}
+ const f=fixture();try{await selected(f);assert.match(f.w.document.getElementById('contadorReserva').textContent,/4:00/);f.setNow(f.now+30000);await f.w.mostrarVentana('pago');assert.match(f.w.document.getElementById('contadorReserva').textContent,/3:30/);f.setNow(f.now+30000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));assert.match(f.w.document.getElementById('contadorReserva').textContent,/3:00/); } finally {
+   // La actualización de precio iniciada al volver a la pestaña aún usa el DOM.
+   await new Promise(setImmediate);
+   f.close();
+ }
 });
 test('al recargar recupera la reserva original y la referencia completa, usando el precio actual',async()=>{
  const first=fixture();let draft,rows;try{first.w.document.getElementById('referencia4dig').value='000012345678';draft=await selected(first);rows=first.rows;}finally{first.close();}
@@ -47,7 +51,11 @@ test('error de red conserva el borrador y bloquea el envío hasta confirmar la r
  const f=fixture({draft,error:true});try{await retomar(f);assert.equal(f.save(),draft);await f.w.enviarComprobante();assert.equal(f.calls.send,0);assert.equal(f.calls.rpc,0);}finally{f.close();}
 });
 test('el reloj vence al tiempo real tras suspensión y no ejecuta liberaciones ni borra compras del servidor',async()=>{
- const f=fixture();try{await selected(f);f.setNow(f.now+300000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));assert.equal(f.w.usuario.cartones.length,0);assert.match(f.w.document.getElementById('avance-compra-estado').textContent,/reserva venció/);assert.equal(f.calls.rpc,0);}finally{f.close();}
+ const f=fixture();try{await selected(f);f.setNow(f.now+300000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));assert.equal(f.w.usuario.cartones.length,0);assert.match(f.w.document.getElementById('avance-compra-estado').textContent,/reserva venció/);assert.equal(f.calls.rpc,0); } finally {
+   // La actualización de precio iniciada al volver a la pestaña aún usa el DOM.
+   await new Promise(setImmediate);
+   f.close();
+ }
 });
 test('dos intentos de envío comparten validación y un solo envío',async()=>{
  const f=fixture();try{await selected(f);const a=f.w.enviarComprobante(),b=f.w.enviarComprobante();assert.equal(a,b);await a;assert.equal(f.calls.send,1);}finally{f.close();}
@@ -109,7 +117,11 @@ test('el aviso se retira al volver a la pestaña después de vencer sin modifica
  const f=fixture({draft});try{assert.ok(f.w.document.getElementById('retomar-compra'));f.setNow(f.now+300000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));assert.equal(f.w.document.getElementById('retomar-compra'),null);assert.equal(f.save(),null);assert.equal(f.calls.rpc,0);assert.equal(f.calls.send,0);}finally{f.close();}
 });
 test('el vencimiento durante la compra no vuelve a guardar un avance vacío al salir o recargar',async()=>{
- const f=fixture();try{await selected(f);f.setNow(f.now+300000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));f.w.dispatchEvent(new f.w.Event('pagehide'));assert.equal(f.save(),null);assert.equal(f.w.usuario.cartones.length,0);}finally{f.close();}
+ const f=fixture();try{await selected(f);f.setNow(f.now+300000);f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));f.w.dispatchEvent(new f.w.Event('pagehide'));assert.equal(f.save(),null);assert.equal(f.w.usuario.cartones.length,0); } finally {
+   // La actualización de precio iniciada al volver a la pestaña aún usa el DOM.
+   await new Promise(setImmediate);
+   f.close();
+ }
 });
 test('el temporizador retira el aviso al vencer aunque el cliente no cambie de pestaña',async()=>{
  const first=fixture();let draft;try{draft=await selected(first);}finally{first.close();}
