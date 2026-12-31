@@ -25,3 +25,21 @@
 #tab-eliminadas button { min-height: 44px; }
 
 #eliminadas-resultados img { max-width: 100%; max-height: 420px; display: block; margin-top: 10px; object-fit: contain; }
+
+.eliminar-compra-modal{box-sizing:border-box;width:min(94vw,460px);max-height:92vh;overflow:auto;border:1px solid #d5ba82;border-radius:15px;background:#fffcf5;color:#392148;padding:22px;box-shadow:0 18px 45px #0005}
+.eliminar-compra-modal::backdrop{background:#220d31a6}
+.eliminar-compra-modal h3{font-size:21px;margin:0 0 8px;color:#532d69}
+.eliminar-compra-modal .eliminar-cliente{font-weight:600;margin:0 0 16px;overflow-wrap:anywhere}
+.eliminar-compra-modal form>label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.eliminar-compra-modal textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #ad99ba;border-radius:8px;background:white;color:#392148;font:inherit;min-height:90px;resize:vertical}
+.eliminar-compra-modal fieldset{margin:16px 0 12px;border:0;padding:0;min-width:0}
+.eliminar-compra-modal legend{font-weight:700;margin-bottom:8px}
+.eliminar-opciones{display:flex;gap:10px}
+.eliminar-opciones label{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:48px;border:1px solid #ad99ba;border-radius:8px;background:white;cursor:pointer;font-weight:600}
+.eliminar-opciones input{width:20px;height:20px;accent-color:#532d69;margin:0}
+.eliminar-opciones label:has(input:checked){background:#f0e6fa;border-color:#532d69}
+.eliminar-info{font-size:14px;line-height:1.4;color:#66546d;margin:12px 0}
+.eliminar-error{color:#a32332;font-size:14px;margin:6px 0}
+.eliminar-acciones{display:flex;gap:10px;justify-content:stretch}
+.eliminar-acciones button{min-height:44px;flex:1;border-radius:8px;border:1px solid #ad99ba;padding:8px;font-weight:650;background:#fff;color:#392148;cursor:pointer}
+.eliminar-acciones button[type=submit]{background:#9d2436;color:white;border-color:#9d2436}

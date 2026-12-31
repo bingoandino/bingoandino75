@@ -3825,23 +3825,72 @@ async function rechazarInscripcion(item, fila) {
   return true;
 }
 
+function solicitarDetallesEliminacion(item) {
+  return new Promise(resolve => {
+    const dialog=document.createElement('dialog');
+    if(typeof dialog.showModal!=='function'){
+      const entrada=window.prompt('Motivo obligatorio de eliminación:', '');
+      if(entrada===null)return resolve(null);
+      const motivo=entrada.trim();
+      if(motivo.length<3||motivo.length>300){alert('Escribe un motivo de 3 a 300 caracteres.');return resolve(null);}
+      const contacto=window.prompt('¿Se le escribió al cliente? Escribe Sí o No.', '');
+      if(contacto===null)return resolve(null);
+      const respuesta=contacto.trim().toLowerCase();
+      if(!['sí','si','no'].includes(respuesta)){alert('Debes responder Sí o No.');return resolve(null);}
+      return resolve(confirm('¿Eliminar la compra y liberar sus cartones?')?{motivo,contactado:respuesta!=='no'}:null);
+    }
+    dialog.className='eliminar-compra-modal';
+    const form=document.createElement('form');
+    const title=document.createElement('h3');title.textContent='Eliminar compra';
+    const cliente=document.createElement('p');cliente.className='eliminar-cliente';
+    cliente.textContent=(item.nombre||'Cliente')+' · Cartones '+(Array.isArray(item.cartones)?item.cartones.join(', '):item.cartones||'');
+    const motivoLabel=document.createElement('label');motivoLabel.textContent='Motivo de eliminación';
+    const textarea=document.createElement('textarea');textarea.name='motivo';textarea.required=true;textarea.minLength=3;textarea.maxLength=300;textarea.rows=3;textarea.placeholder='Ej. referencia duplicada, monto incompleto…';
+    motivoLabel.append(textarea);
+    const fieldset=document.createElement('fieldset');
+    const legend=document.createElement('legend');legend.textContent='¿Se le escribió al cliente?';fieldset.append(legend);
+    const choices=document.createElement('div');choices.className='eliminar-opciones';
+    for(const [value,text] of [['si','Sí'],['no','No']]){
+      const label=document.createElement('label'),radio=document.createElement('input');
+      radio.type='radio';radio.name='contacto';radio.value=value;radio.required=true;
+      label.append(radio,document.createTextNode(text));choices.append(label);
+    }
+    fieldset.append(choices);
+    const info=document.createElement('p');info.className='eliminar-info';info.textContent='El registro y el comprobante se conservarán durante dos sorteos. Se liberarán los cartones correspondientes.';
+    const status=document.createElement('p');status.className='eliminar-error';status.setAttribute('role','status');
+    const actions=document.createElement('div');actions.className='eliminar-acciones';
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancelar';
+    const submit=document.createElement('button');submit.type='submit';submit.textContent='Eliminar compra';
+    actions.append(cancel,submit);
+    form.append(title,cliente,motivoLabel,fieldset,info,status,actions);dialog.append(form);
+    let done=false;
+    const close=value=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(value);};
+    cancel.onclick=()=>close(null);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();close(null);});
+    dialog.addEventListener('close',()=>{if(!done){done=true;dialog.remove();resolve(null);}});
+    form.onsubmit=e=>{
+      e.preventDefault();const motivo=textarea.value.trim(),contacto=form.elements.contacto.value;
+      if(motivo.length<3||motivo.length>300){status.textContent='Escribe un motivo de 3 a 300 caracteres.';textarea.focus();return;}
+      if(contacto!=='si'&&contacto!=='no'){status.textContent='Debes seleccionar Sí o No.';return;}
+      close({motivo,contactado:contacto==='si'});
+    };
+    document.body.append(dialog);dialog.showModal();textarea.focus();
+  });
+}
+
 async function eliminarInscripcion(item, fila) {
-  const motivo = window.prompt('Indica el motivo de eliminación (obligatorio).', '');
-  if (motivo === null) return;
-  const razon = motivo.trim();
-  if (razon.length < 3 || razon.length > 300) {
-    alert('Escribe un motivo de 3 a 300 caracteres.');
-    return;
-  }
-  if (!confirm('¿Eliminar esta inscripción? Se liberarán solo los cartones que nadie más tenga y se conservará el registro y el comprobante durante dos sorteos.')) return;
   const token = sessionStorage.getItem('admin_session_token');
   const device = sessionStorage.getItem('device_id') || localStorage.getItem('admin_device_id') || localStorage.getItem('device_id');
   if (!token || !device) { alert('Vuelve a entrar al administrador.'); return; }
   if (fila.dataset.eliminando === 'true') return;
   fila.dataset.eliminando = 'true';
   try {
+    const detalles = await solicitarDetallesEliminacion(item);
+    if (!detalles) return;
+    if (token !== sessionStorage.getItem('admin_session_token')) { alert('Vuelve a entrar al administrador.'); return; }
     const { data, error } = await supabase.rpc('rpc_eliminar_compra_auditada', {
-      _id: item.id, _motivo: razon, _session_token: token, _device_id: device
+      _id: item.id, _motivo: detalles.motivo, _session_token: token, _device_id: device,
+      _cliente_contactado: detalles.contactado
     });
     if (error) throw error;
     // El comprobante queda protegido por el servidor hasta que expire su historial.

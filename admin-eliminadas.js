@@ -31,6 +31,7 @@
     line(card,'Cartones',Array.isArray(row.cartones)?row.cartones.join(', '):row.cartones);
     line(card,'Monto',row.monto==null?null:row.monto+' Bs');line(card,'Referencia',row.referencia);
     line(card,'Estado anterior',row.estado);line(card,'Motivo',row.motivo);
+    line(card,'¿Se le escribió al cliente?',row.cliente_contactado===true?'Sí':row.cliente_contactado===false?'No':'No registrado');
     line(card,'Cuenta',row.correo);line(card,'Dispositivo',row.dispositivo);
     line(card,'N.º de registro',row.id);
     if(row.comprobante){
