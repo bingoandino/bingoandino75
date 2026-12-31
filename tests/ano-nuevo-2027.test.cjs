@@ -1,0 +1,118 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const ROOT=path.resolve(__dirname,'..');
+const src=fs.readFileSync(path.join(ROOT,'ano-nuevo-2027.js'),'utf8');
+const START=Date.parse('2027-01-01T00:00:00-04:00');
+const END=Date.parse('2027-01-08T00:00:00-04:00');
+const sections=['premios-pagados','ganadores','top-compradores','inscripcion','cantidad','cartones','pago','usuario','lista-aprobados','admin-login','admin-panel'];
+const routes=["instalar.html","venezuela.html","slot/index.html","jugar/index.html","soporte/index.html","premios/index.html","asistente/index.html","prueba-juego/index.html","prueba-asistente/index.html","soporte/cartones/index.html","sorteos-instagram/index.html","privacidad.html","sorteos-instagram/conectar-instagram.html","dinamicas/index.html","index.html","andy-estudio.html","envivo.html","terminos.html"];
+class Element{
+ constructor(tag='div'){
+  this.tagName=tag;this.children=[];this.parentNode=null;this.dataset={};this.className='';this.id='';this.textContent='';
+  this.style={setProperty(){}};
+  this.classList={
+    add:(...names)=>{this.className=[...new Set([...this.className.split(/\s+/).filter(Boolean),...names])].join(' ');},
+    remove:(...names)=>{this.className=this.className.split(/\s+/).filter(x=>!names.includes(x)).join(' ');},
+    contains:x=>this.className.split(/\s+/).includes(x)
+  };
+  this.selectors=new Map();
+ }
+ append(...children){for(const c of children){c.remove();c.parentNode=this;this.children.push(c);}}
+ prepend(c){c.remove();c.parentNode=this;this.children.unshift(c);}
+ after(c){const p=this.parentNode;assert.ok(p);c.remove();c.parentNode=p;p.children.splice(p.children.indexOf(this)+1,0,c);}
+ remove(){if(this.parentNode){const a=this.parentNode.children;a.splice(a.indexOf(this),1);this.parentNode=null;}}
+ setAttribute(k,v){this[k]=v;}
+ querySelector(s){if(this.selectors.has(s))return this.selectors.get(s);if(s==='.ano27-etiqueta')return descend(this).find(e=>e.classList.contains('ano27-etiqueta'))||null;return null;}
+}
+function descend(e){return [e,...e.children.flatMap(descend)];}
+function setup({now=START-1,route='/',main=true,selector=null}={}){
+ const html=new Element('html'),head=new Element('head'),body=new Element('body');html.append(head,body);
+ const docListeners={},winListeners={},selectors=new Map(),timeouts=[];
+ const document={
+  documentElement:html,head,body,readyState:'complete',hidden:false,
+  createElement:t=>new Element(t),
+  getElementById:id=>descend(html).find(e=>e.id===id)||null,
+  querySelector:s=>selectors.get(s)||null,
+  querySelectorAll:s=>s==='[data-navidad="true"]'?descend(html).filter(e=>e.dataset.navidad==='true'):[],
+  addEventListener:(type,fn)=>docListeners[type]=fn
+ };
+ const window={addEventListener:(type,fn)=>winListeners[type]=fn};
+ const DateMock={parse:Date.parse,now:()=>now};
+ const create=(parent,tag,id)=>{const e=new Element(tag);if(id)e.id=id;parent.append(e);return e;};
+ if(main){
+  const welcome=create(body,'section','bienvenida');welcome.dataset.navidad='true';
+  create(welcome,'img','imagenPremiosInicio');
+  create(welcome,'button','comprar');
+  const old=create(body,'div','navidad-adornos-publicos');
+  body.dataset.navidadPublica='true';
+  for(const id of sections){
+   const section=create(body,'section',id);
+   const button=create(section,'button',id+'-boton');
+   if(id==='admin-panel'||id==='admin-login'){
+    const h=create(section,'h2');section.selectors.set(id==='admin-panel'?'.admin-header h2':'h2',h);
+   }
+  }
+ }else if(selector){
+  const anchor=create(body,'h1');selectors.set(selector,anchor);
+ }
+ vm.runInNewContext(src,{document,window,location:{pathname:route},Date:DateMock,setTimeout:(fn,delay)=>{timeouts.push({fn,delay});return timeouts.length;},clearTimeout:()=>{}});
+ return {html,head,body,document,timeouts,setTime(value){now=value;docListeners.visibilitychange();},themeNodes(){return descend(html).filter(e=>e.dataset.ano27Elemento==='true');}};
+}
+test('horario de Venezuela, cambio y caducidad; preserva todos los botones',()=>{
+ const f=setup();
+ const buttons=descend(f.html).filter(e=>e.tagName==='button');
+ assert.equal(f.themeNodes().length,0);
+ assert.equal(f.document.getElementById('bienvenida').dataset.navidad,'true');
+ assert.ok(f.timeouts[0].delay>=1);
+ f.setTime(START);
+ assert.equal(f.html.dataset.ano27,'true');
+ assert.equal(f.themeNodes().length,12);
+ assert.equal(f.document.getElementById('bienvenida').dataset.navidad,'false');
+ assert.equal(f.document.getElementById('navidad-adornos-publicos'),null);
+ assert.ok(f.themeNodes().some(e=>e.classList.contains('ano27-banner--principal')));
+ assert.deepEqual(descend(f.html).filter(e=>e.tagName==='button'),buttons);
+ f.setTime(START+1000);assert.equal(f.themeNodes().length,12);
+ f.setTime(END-1);assert.equal(f.themeNodes().length,12);
+ f.setTime(END);assert.equal(f.themeNodes().length,0);assert.equal(f.html.dataset.ano27,undefined);
+ assert.equal(f.document.getElementById('ano27-estilo'),null);
+});
+test('páginas independientes y aplicación de Instagram',()=>{
+ const anchors=[
+ ['/instalar.html','.pagina-legal .contenido h1,main h1,header h1,h1'],
+ ['/venezuela.html','.pagina-legal .contenido h1,main h1,header h1,h1'],
+ ['/premios/','.pagina-legal .contenido h1,main h1,header h1,h1'],
+ ['/privacidad.html','.pagina-legal .contenido h1,main h1,header h1,h1'],
+ ['/terminos.html','.pagina-legal .contenido h1,main h1,header h1,h1'],
+ ['/asistente/','.chat-header .header-name h2'],['/prueba-asistente/','.chat-header .header-name h2'],
+ ['/jugar/','main header .eyebrow'],['/prueba-juego/','main header .eyebrow'],
+ ['/slot/','header .brand h1'],['/dinamicas/','header .brand small'],
+ ['/soporte/','header .brand'],['/soporte/cartones/','header .brand'],
+ ['/andy-estudio.html','.andy-navigation strong'],
+ ['/envivo.html','.live-header h1'],
+ ['/sorteos-instagram/conectar-instagram.html','header .eyebrow']
+ ];
+ for(const [route,selector] of anchors){
+  const f=setup({now:START,route,selector,main:false});
+  assert.equal(f.themeNodes().length,1,route);
+  f.setTime(END);assert.equal(f.themeNodes().length,0,route);
+ }
+ const ig=setup({now:START,route:'/sorteos-instagram/',main:false});
+ assert.ok(ig.body.classList.contains('ano27-instagram'));
+ assert.match(ig.document.getElementById('ano27-estilo').textContent,/#root h1::after/);
+ ig.setTime(END);assert.equal(ig.body.classList.contains('ano27-instagram'),false);
+});
+test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
+ for(const p of routes){
+  const html=fs.readFileSync(path.join(ROOT,p),'utf8');
+  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-1"><\/script>/g)||[];
+  assert.equal(matches.length,1,p);
+ }
+ const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+ assert.match(home,/id="control-navidad-2026"/);
+ assert.match(src,/prefers-reduced-motion:reduce/);
+ assert.match(src,/pointer-events:none/);
+ assert.doesNotMatch(src,/\bfetch\s*\(|supabase|XMLHttpRequest/);
+});
