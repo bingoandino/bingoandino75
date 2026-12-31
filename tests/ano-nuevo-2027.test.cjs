@@ -7,6 +7,7 @@ const ROOT=path.resolve(__dirname,'..');
 const src=fs.readFileSync(path.join(ROOT,'ano-nuevo-2027.js'),'utf8');
 const START=Date.parse('2027-01-01T00:00:00-04:00');
 const END=Date.parse('2027-01-08T00:00:00-04:00');
+const REST_END=Date.parse('2027-01-02T00:00:00-04:00');
 const sections=['premios-pagados','ganadores','top-compradores','inscripcion','cantidad','cartones','pago','usuario','lista-aprobados','admin-login','admin-panel'];
 const routes=["instalar.html","venezuela.html","slot/index.html","jugar/index.html","soporte/index.html","premios/index.html","asistente/index.html","prueba-juego/index.html","prueba-asistente/index.html","soporte/cartones/index.html","sorteos-instagram/index.html","privacidad.html","sorteos-instagram/conectar-instagram.html","dinamicas/index.html","index.html","andy-estudio.html","envivo.html","terminos.html"];
 class Element{
@@ -69,12 +70,19 @@ test('horario de Venezuela, cambio y caducidad; preserva todos los botones',()=>
  assert.ok(f.timeouts[0].delay>=1);
  f.setTime(START);
  assert.equal(f.html.dataset.ano27,'true');
+ assert.equal(f.html.dataset.ano27Descanso,'true');
+ assert.ok(descend(f.html).some(e=>e.textContent==='Hoy, 1 de enero, no habrá sorteo.'));
+ assert.ok(f.document.getElementById('imagenPremiosInicio'),'el flyer original queda intacto');
+ assert.match(f.document.getElementById('ano27-estilo').textContent,/#bienvenida #imagenPremiosInicio/);
  assert.equal(f.themeNodes().length,12);
  assert.equal(f.document.getElementById('bienvenida').dataset.navidad,'false');
  assert.equal(f.document.getElementById('navidad-adornos-publicos'),null);
  assert.ok(f.themeNodes().some(e=>e.classList.contains('ano27-banner--principal')));
  assert.deepEqual(descend(f.html).filter(e=>e.tagName==='button'),buttons);
  f.setTime(START+1000);assert.equal(f.themeNodes().length,12);
+ f.setTime(REST_END-1);assert.equal(f.html.dataset.ano27Descanso,'true');
+ f.setTime(REST_END);assert.equal(f.html.dataset.ano27Descanso,undefined);
+ assert.equal(f.html.dataset.ano27,'true');assert.ok(f.document.getElementById('imagenPremiosInicio'));
  f.setTime(END-1);assert.equal(f.themeNodes().length,12);
  f.setTime(END);assert.equal(f.themeNodes().length,0);assert.equal(f.html.dataset.ano27,undefined);
  assert.equal(f.document.getElementById('ano27-estilo'),null);
@@ -107,7 +115,7 @@ test('páginas independientes y aplicación de Instagram',()=>{
 test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
  for(const p of routes){
   const html=fs.readFileSync(path.join(ROOT,p),'utf8');
-  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-1"><\/script>/g)||[];
+  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-2"><\/script>/g)||[];
   assert.equal(matches.length,1,p);
  }
  const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');

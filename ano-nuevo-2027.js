@@ -5,6 +5,7 @@
   'use strict';
   const START = Date.parse('2027-01-01T00:00:00-04:00');
   const END = Date.parse('2027-01-08T00:00:00-04:00');
+  const REST_END = Date.parse('2027-01-02T00:00:00-04:00');
   const SECTION_IDS = [
     'premios-pagados','ganadores','top-compradores','inscripcion','cantidad',
     'cartones','pago','usuario','lista-aprobados','admin-login','admin-panel'
@@ -37,6 +38,15 @@ html[data-ano27="true"] .ano27-banner,html[data-ano27="true"] .ano27-etiqueta {
    -webkit-background-clip:text;background-clip:text;color:transparent}
 }
 .ano27-mensaje{font-size:11.5px;line-height:1.35;color:#fff5e4;max-width:260px;margin:1px 0 0;font-weight:500}
+/* El 1 de enero el saludo ocupa el lugar del flyer. El archivo sigue intacto. */
+.ano27-descanso{display:none}
+html[data-ano27-descanso="true"] #bienvenida #imagenPremiosInicio,
+html[data-ano27-descanso="true"] #bienvenida .flyer-ayuda{display:none!important}
+html[data-ano27-descanso="true"] #bienvenida .ano27-banner--principal{min-height:170px;padding-top:15px;padding-bottom:15px}
+html[data-ano27-descanso="true"] #bienvenida .ano27-mensaje{display:none}
+html[data-ano27-descanso="true"] #bienvenida .ano27-descanso{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 0;padding:9px 9px 8px;border:1px solid #dbb56665;border-radius:10px;background:#1d0b31a8;color:#fff5e4;font-size:12px;line-height:1.4}
+.ano27-descanso strong{color:#ffebac;font-size:14px;font-weight:800;line-height:1.3}
+.ano27-descanso span{font-size:12px;line-height:1.38;font-weight:500}
 .ano27-fuego{position:absolute;z-index:0;width:90px;height:90px;border-radius:50%;
   background:repeating-conic-gradient(from 12deg,transparent 0deg 12deg,#f9d981b0 12deg 13.5deg,transparent 14deg 24deg);
   mask-image:radial-gradient(circle,transparent 0 15%,#000 19% 38%,transparent 40% 44%,#000 45% 65%,transparent 69%);
@@ -116,7 +126,12 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     }
     const copy = node('div','ano27-copia');
     copy.append(node('span','ano27-saludo','¡Feliz Año Nuevo!'),node('span','ano27-ano','2027'));
-    if (principal) copy.append(node('span','ano27-mensaje','Que este nuevo año esté lleno de alegría, prosperidad y muchos bingos.'));
+    if (principal) {
+      copy.append(node('span','ano27-mensaje','Que este nuevo año esté lleno de alegría, prosperidad y muchos bingos.'));
+      const descanso=node('div','ano27-descanso');
+      descanso.append(node('strong','','Hoy, 1 de enero, no habrá sorteo.'),node('span','','¡Gracias por acompañarnos en 2026, familia binguera! Disfruten este día con sus seres queridos. Nos vemos en nuestro próximo sorteo.'));
+      copy.append(descanso);
+    }
     el.append(copy);
     return el;
   }
@@ -165,7 +180,8 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     const inicio=document.getElementById('bienvenida');
     if (inicio) {
       const photo=document.getElementById('imagenPremiosInicio')||inicio.querySelector('.logo');
-      if (photo) remember(banner(true),photo,'after'); else remember(banner(true),inicio,'prepend');
+      const anchor=inicio.querySelector('.flyer-ayuda')||photo;
+      if (anchor) remember(banner(true),anchor,'after'); else remember(banner(true),inicio,'prepend');
       for (const id of SECTION_IDS) {
         const section=document.getElementById(id); if(!section)continue;
         // La barra queda en el flujo normal de la página, sin cubrir controles ni formularios.
@@ -185,13 +201,18 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     if(!enabled)return;
     enabled=false;
     for(const el of created.splice(0))el.remove();
-    delete document.documentElement.dataset.ano27;document.body.classList.remove('ano27-borde','ano27-instagram');
+    delete document.documentElement.dataset.ano27;delete document.documentElement.dataset.ano27Descanso;document.body.classList.remove('ano27-borde','ano27-instagram');
   }
   function sync() {
     if(timer!==null)clearTimeout(timer);
     const now=Date.now(),active=now>=START&&now<END;
-    if(active)activate();else deactivate();
-    const next=now<START?START:now<END?END:null;
+    if(active){
+      activate();
+      const descanso=now<REST_END;
+      if(descanso)document.documentElement.dataset.ano27Descanso='true';
+      else delete document.documentElement.dataset.ano27Descanso;
+    }else deactivate();
+    const next=now<START?START:now<REST_END?REST_END:now<END?END:null;
     if(next!==null)timer=setTimeout(sync,Math.max(250,Math.min(next-now,3600000)));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});
