@@ -3826,27 +3826,36 @@ async function rechazarInscripcion(item, fila) {
 }
 
 async function eliminarInscripcion(item, fila) {
-  const confirmar = confirm('¿Eliminar esta inscripción? Se liberarán solo los cartones que nadie más tenga.');
-  if (!confirmar) return;
-
+  const motivo = window.prompt('Indica el motivo de eliminación (obligatorio).', '');
+  if (motivo === null) return;
+  const razon = motivo.trim();
+  if (razon.length < 3 || razon.length > 300) {
+    alert('Escribe un motivo de 3 a 300 caracteres.');
+    return;
+  }
+  if (!confirm('¿Eliminar esta inscripción? Se liberarán solo los cartones que nadie más tenga y se conservará el registro y el comprobante durante dos sorteos.')) return;
+  const token = sessionStorage.getItem('admin_session_token');
+  const device = sessionStorage.getItem('device_id') || localStorage.getItem('admin_device_id') || localStorage.getItem('device_id');
+  if (!token || !device) { alert('Vuelve a entrar al administrador.'); return; }
+  if (fila.dataset.eliminando === 'true') return;
+  fila.dataset.eliminando = 'true';
   try {
-    const { data, error } = await supabase.rpc('rpc_eliminar_inscripcion_seguro', { _id: item.id });
+    const { data, error } = await supabase.rpc('rpc_eliminar_compra_auditada', {
+      _id: item.id, _motivo: razon, _session_token: token, _device_id: device
+    });
     if (error) throw error;
-
-    if (item.comprobante) {
-      const nombreArchivo = new URL(item.comprobante).pathname.split('/comprobantes/')[1];
-      await supabase.storage.from('comprobantes').remove([nombreArchivo]);
-    }
-
+    // El comprobante queda protegido por el servidor hasta que expire su historial.
     fila.remove();
     await contarCartonesVendidos();
     await obtenerMontoTotalRecaudado();
     await cargarCartones();
-
+    window.actualizarComprasEliminadas?.();
     alert(`Inscripción eliminada. Cartones liberados: ${data ?? 0}`);
   } catch (e) {
     console.error(e);
-    alert('Error al eliminar inscripción.');
+    alert('Error al eliminar inscripción. ' + (e?.message || 'Intenta nuevamente.'));
+  } finally {
+    delete fila.dataset.eliminando;
   }
 }
 

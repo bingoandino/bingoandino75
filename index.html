@@ -41,9 +41,10 @@
 <link rel="stylesheet" href="asistente-widget.css?v=20261028-2">
 <link rel="stylesheet" href="admin-compacto.css?v=20261102-buscar-1-20261106-admin-recuperar-1">
 <script src="admin-compacto.js?v=20261031-1-20261106-admin-recuperar-1" defer></script>
-<link rel="stylesheet" href="premios-pagados.css?v=1"><link rel="stylesheet" href="admin-historial.css?v=20261116-1">
+<link rel="stylesheet" href="premios-pagados.css?v=1"><link rel="stylesheet" href="admin-historial.css?v=20261230-eliminadas-1">
 <script src="admin-premios.js?v=20261117-3" defer></script>
 <script src="admin-historial.js?v=20261116-1" defer></script>
+<script src="admin-eliminadas.js?v=20261230-1" defer></script>
 
 <style id="estilo-navidad-2026">
 /* Decoración temporal: solo bienvenida y detalle del asistente en inicio. */
@@ -482,6 +483,7 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
     <button class="tab-btn" onclick="cambiarTab('tab-ganadores')">🏆 Ganadores</button>
     <button class="tab-btn" data-premios-tab onclick="cambiarTab('tab-apartados-premios')">🎁 Apartar cartones</button>
 <button class="tab-btn" onclick="cambiarTab('tab-historial')">🕘 Sorteos anteriores</button>
+<button class="tab-btn" onclick="cambiarTab('tab-eliminadas')">🗑️ Compras eliminadas</button>
   </nav>
 
   <div id="tab-apartados-premios" class="tab-content">
@@ -510,6 +512,18 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
     <p id="historial-status" role="status" aria-live="polite"></p>
     <div id="historial-resultados"></div>
     <div class="historial-paginacion"><button id="historial-anterior" class="btn-admin" hidden>Anterior</button><button id="historial-siguiente" class="btn-admin" hidden>Siguiente</button></div>
+  </div>
+
+  <div id="tab-eliminadas" class="tab-content">
+    <h3>Compras eliminadas</h3>
+    <p class="historial-nota">Se conserva el sorteo actual y el anterior. Al iniciar un nuevo sorteo se depuran las eliminaciones más antiguas.</p>
+    <form id="eliminadas-form">
+      <label>Buscar por nombre, cédula, teléfono, referencia o cartón<input name="texto" type="search" maxlength="100" placeholder="Buscar compra eliminada" autocomplete="off"></label>
+      <button type="submit" class="btn-admin">Consultar</button>
+    </form>
+    <p id="eliminadas-status" role="status" aria-live="polite"></p>
+    <div id="eliminadas-resultados"></div>
+    <div class="historial-paginacion"><button id="eliminadas-anterior" type="button" class="btn-admin" hidden>Anterior</button><button id="eliminadas-siguiente" type="button" class="btn-admin" hidden>Siguiente</button></div>
   </div>
 
   <!-- ─── TAB 1: DASHBOARD ─── -->
@@ -904,10 +918,10 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
 <script src="publicacion.js?v=20261214-pozo-desglose"></script>
 <script src="jugar/acceso.js?v=20261026-real-1"></script>
 <script src="referencia.js?v=20261031-reenvios-1-20261106-admin-recuperar-1-20261118-pegar-20261127-reserva-reloj-20261223-precio"></script>
-<script src="script.js?v=20261106-campos-pago-20261106-admin-recuperar-1-20261117-comprobante-android-1-20261118-permisos-1-20261119-original-20261127-reserva-reloj-20261210-historial-marfil-20261223-precio"></script>
+<script src="script.js?v=20261106-campos-pago-20261106-admin-recuperar-1-20261117-comprobante-android-1-20261118-permisos-1-20261119-original-20261127-reserva-reloj-20261210-historial-marfil-20261223-precio-20261230-eliminadas"></script>
 
 <script src="enlaces-inicio.js?v=20261026-enlaces-1"></script>
-<script src="reset-key.js?v=20261117-diez-compras-1"></script>
+<script src="reset-key.js?v=20261230-eliminadas-1"></script>
 <script src="resumen-cartones.js?v=20261118-continuar-movil-1"></script>
 <script src="inicio-flyer.js?v=20261025-compacto-1"></script>
 <script src="verificar-enlace.js?v=20261027-1"></script>
