@@ -3544,7 +3544,7 @@ const ocupados = conLimite(fetchTodosLosOcupados()).then(datos => { cartonesOcup
     tr.innerHTML = `
       <td>${escaparHTML(item.nombre)}${item.origen_registro==='premio_dinamica'?'<br><small style="color:#8b640e;font-weight:bold">🎁 Premio de dinámica</small>':item.origen_registro==='premio_slot'?'<br><small style="color:#8b640e;font-weight:bold">🎁 Premio del slot</small>':item.origen_registro==='bot'?'<br><small style="color:#64277f;font-weight:bold">🤖 Compra del bot</small>':item.origen_registro==='soporte'?'<br><small style="color:#64277f;font-weight:bold">🧑‍💻 Compra de soporte</small>':''}</td>
       <td>
-        <a href="${buildWhatsAppLink(item.telefono, `Hola ${escaparHTML(item.nombre)}, te escribo de parte del equipo de bingoandino75.`)}"
+        <a class="admin-whatsapp-contacto" href="${buildWhatsAppLink(item.telefono, `Hola ${escaparHTML(item.nombre)}, te escribo de parte del equipo de bingoandino75.`)}"
            target="_blank" rel="noopener">
           ${escaparHTML(item.telefono)}
         </a>
@@ -3582,6 +3582,10 @@ const ocupados = conLimite(fetchTodosLosOcupados()).then(datos => { cartonesOcup
     `;
 
     tr.querySelector('.btn-copiar-pago')?.addEventListener('click',()=>copiarPagoMovil(item.pago_banco,item.pago_telefono,item.pago_cedula));
+    const contactoWhatsApp=tr.querySelector('.admin-whatsapp-contacto');
+    if(contactoWhatsApp && item.telefono) conectarAperturaWhatsApp(contactoWhatsApp,item,estado=>{
+      if(estado?.aperturas>0)contactoWhatsApp.title='Apertura registrada: '+formatearAperturaWhatsApp(estado.ultima_apertura);
+    });
     const btnAprobar = tr.querySelector('.btn-aprobar');
     const btnRechazar = tr.querySelector('.btn-rechazar');
     const btnEliminar = tr.querySelector('.btn-eliminar');
@@ -3825,10 +3829,101 @@ async function rechazarInscripcion(item, fila) {
   return true;
 }
 
-function solicitarDetallesEliminacion(item) {
+// WhatsApp: conserva el clic del administrador, sin afirmar que se envió un mensaje.
+const aperturasWhatsAppPendientes = new Map();
+function sesionAperturaWhatsApp() {
+  return {
+    _session_token: sessionStorage.getItem('admin_session_token'),
+    _device_id: sessionStorage.getItem('device_id') || localStorage.getItem('admin_device_id') || localStorage.getItem('device_id')
+  };
+}
+function formatearAperturaWhatsApp(value) {
+  if(!value)return '';
+  return new Date(value).toLocaleString('es-VE',{timeZone:'America/Caracas'});
+}
+function idAperturaWhatsApp(){
+  if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
+function enviarAperturaWhatsApp(registro) {
+  if(registro.promise)return registro.promise;
+  const ses=sesionAperturaWhatsApp();
+  if(!ses._session_token||!ses._device_id||ses._session_token!==registro.sesion._session_token||ses._device_id!==registro.sesion._device_id){
+    aperturasWhatsAppPendientes.delete(registro.evento);return Promise.resolve(null);
+  }
+  registro.promise=(async()=>{
+    try{
+      const {data,error}=await supabase.rpc('rpc_registrar_apertura_whatsapp',{
+        _id:registro.id,_evento:registro.evento,...ses
+      });
+      if(error)throw error;
+      aperturasWhatsAppPendientes.delete(registro.evento);
+      if(registro.onResult)registro.onResult(data);
+      return data;
+    }catch(error){
+      if(error?.code==='42501'||error?.code==='P0002')aperturasWhatsAppPendientes.delete(registro.evento);
+      console.warn('No se pudo confirmar la apertura de WhatsApp.', error?.message||error);
+      if(registro.onResult)registro.onResult(null);
+      return null;
+    }finally{registro.promise=null;}
+  })();
+  return registro.promise;
+}
+function registrarAperturaWhatsApp(item,onResult) {
+  const sesion=sesionAperturaWhatsApp();
+  if(!sesion._session_token||!sesion._device_id||!item?.id||!item.telefono)return Promise.resolve(null);
+  const evento=idAperturaWhatsApp();
+  const registro={evento,id:item.id,sesion,promise:null,onResult};
+  aperturasWhatsAppPendientes.set(evento,registro);
+  // El enlace sigue abriendo WhatsApp directamente. El POST comienza en el mismo clic.
+  return enviarAperturaWhatsApp(registro);
+}
+function conectarAperturaWhatsApp(link,item,onResult) {
+  const registrar=event=>{
+    if(event.type==='auxclick'&&event.button!==1)return;
+    registrarAperturaWhatsApp(item,onResult).catch(()=>{});
+  };
+  link.addEventListener('click',registrar);
+  link.addEventListener('auxclick',registrar);
+}
+function reintentarAperturasWhatsApp() {
+  for(const registro of aperturasWhatsAppPendientes.values())enviarAperturaWhatsApp(registro);
+}
+window.addEventListener('pageshow',reintentarAperturasWhatsApp);
+window.addEventListener('focus',reintentarAperturasWhatsApp);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reintentarAperturasWhatsApp();});
+async function limiteAperturaWhatsApp(promise,ms=4500) {
+  let timer;
+  try{return await Promise.race([promise,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),ms);})]);}
+  finally{clearTimeout(timer);}
+}
+async function consultarAperturaWhatsApp(item) {
+  const pendientes=[...aperturasWhatsAppPendientes.values()].filter(e=>String(e.id)===String(item.id));
+  if(pendientes.length)await limiteAperturaWhatsApp(Promise.allSettled(pendientes.map(enviarAperturaWhatsApp)),2500);
+  const ses=sesionAperturaWhatsApp();
+  try{
+    const resultado=await limiteAperturaWhatsApp(supabase.rpc('rpc_estado_apertura_whatsapp',{_id:item.id,...ses}));
+    if(!resultado||resultado.error)return null;
+    return resultado.data||null;
+  }catch{return null;}
+}
+function avisoEliminacionWhatsApp(estado,contactado) {
+  if(contactado===false)return 'Indicaste que aún no le has escrito al cliente. ¿Vas a borrar la compra sin contactar primero al cliente?';
+  if(Number(estado?.aperturas||0)>0)return '';
+  if(contactado===true)return 'No hay una apertura de WhatsApp registrada para esta compra. ¿Confirmas que ya le escribiste fuera del administrador y deseas eliminarla?';
+  if(!estado)return 'No se pudo comprobar si se abrió WhatsApp. ¿Vas a borrar la compra sin contactar primero al cliente?';
+  return 'Aún no has abierto el WhatsApp de este cliente desde esta compra. ¿Vas a borrar la compra sin contactar primero al cliente?';
+}
+
+function solicitarDetallesEliminacion(item, aperturaInicial) {
   return new Promise(resolve => {
+    let estadoWhatsApp=aperturaInicial;
     const dialog=document.createElement('dialog');
     if(typeof dialog.showModal!=='function'){
+      const previo=avisoEliminacionWhatsApp(estadoWhatsApp,null);
+      if(previo && !confirm(previo))return resolve(null);
       const entrada=window.prompt('Motivo obligatorio de eliminación:', '');
       if(entrada===null)return resolve(null);
       const motivo=entrada.trim();
@@ -3837,13 +3932,35 @@ function solicitarDetallesEliminacion(item) {
       if(contacto===null)return resolve(null);
       const respuesta=contacto.trim().toLowerCase();
       if(!['sí','si','no'].includes(respuesta)){alert('Debes responder Sí o No.');return resolve(null);}
-      return resolve(confirm('¿Eliminar la compra y liberar sus cartones?')?{motivo,contactado:respuesta!=='no'}:null);
+      const contactado=respuesta!=='no',aviso=avisoEliminacionWhatsApp(estadoWhatsApp,contactado);
+      return resolve(confirm(aviso||'¿Eliminar la compra y liberar sus cartones?')?{motivo,contactado,confirmarAviso:!!aviso}:null);
     }
     dialog.className='eliminar-compra-modal';
     const form=document.createElement('form');
     const title=document.createElement('h3');title.textContent='Eliminar compra';
     const cliente=document.createElement('p');cliente.className='eliminar-cliente';
     cliente.textContent=(item.nombre||'Cliente')+' · Cartones '+(Array.isArray(item.cartones)?item.cartones.join(', '):item.cartones||'');
+    const advertencia=document.createElement('div');advertencia.className='eliminar-aviso-contacto';advertencia.setAttribute('role','status');
+    const resumenWhatsApp=document.createElement('p');resumenWhatsApp.className='eliminar-whatsapp-resumen';
+    advertencia.append(resumenWhatsApp);
+    const contactar=document.createElement('a');contactar.className='eliminar-contactar-whatsapp';contactar.textContent='Abrir WhatsApp del cliente';contactar.target='_blank';contactar.rel='noopener';
+    const hrefWhatsApp=buildWhatsAppLink(item.telefono,`Hola ${item.nombre||''}, te escribo de parte del equipo de bingoandino75.`);
+    if(hrefWhatsApp){
+      contactar.href=hrefWhatsApp;advertencia.append(contactar);
+      conectarAperturaWhatsApp(contactar,item,estado=>{
+        if(!dialog.open)return;
+        if(estado)estadoWhatsApp=estado;
+        else estadoWhatsApp=null;
+        const valor=form.elements.contacto?.value;
+        pintarAviso(valor==='si'?true:valor==='no'?false:null);
+      });
+    }
+    function pintarAviso(contactado=null){
+      const aviso=avisoEliminacionWhatsApp(estadoWhatsApp,contactado);
+      resumenWhatsApp.textContent=aviso||('WhatsApp abierto desde esta compra: '+formatearAperturaWhatsApp(estadoWhatsApp?.ultima_apertura)+'. Confirma si enviaste el mensaje.');
+      advertencia.classList.toggle('eliminar-aviso-ok',!aviso);
+    }
+    pintarAviso();
     const motivoLabel=document.createElement('label');motivoLabel.textContent='Motivo de eliminación';
     const textarea=document.createElement('textarea');textarea.name='motivo';textarea.required=true;textarea.minLength=3;textarea.maxLength=300;textarea.rows=3;textarea.placeholder='Ej. referencia duplicada, monto incompleto…';
     motivoLabel.append(textarea);
@@ -3853,6 +3970,7 @@ function solicitarDetallesEliminacion(item) {
     for(const [value,text] of [['si','Sí'],['no','No']]){
       const label=document.createElement('label'),radio=document.createElement('input');
       radio.type='radio';radio.name='contacto';radio.value=value;radio.required=true;
+      radio.addEventListener('change',()=>pintarAviso(radio.value==='si'));
       label.append(radio,document.createTextNode(text));choices.append(label);
     }
     fieldset.append(choices);
@@ -3862,7 +3980,7 @@ function solicitarDetallesEliminacion(item) {
     const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancelar';
     const submit=document.createElement('button');submit.type='submit';submit.textContent='Eliminar compra';
     actions.append(cancel,submit);
-    form.append(title,cliente,motivoLabel,fieldset,info,status,actions);dialog.append(form);
+    form.append(title,cliente,advertencia,motivoLabel,fieldset,info,status,actions);dialog.append(form);
     let done=false;
     const close=value=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(value);};
     cancel.onclick=()=>close(null);
@@ -3872,7 +3990,9 @@ function solicitarDetallesEliminacion(item) {
       e.preventDefault();const motivo=textarea.value.trim(),contacto=form.elements.contacto.value;
       if(motivo.length<3||motivo.length>300){status.textContent='Escribe un motivo de 3 a 300 caracteres.';textarea.focus();return;}
       if(contacto!=='si'&&contacto!=='no'){status.textContent='Debes seleccionar Sí o No.';return;}
-      close({motivo,contactado:contacto==='si'});
+      const contactado=contacto==='si',aviso=avisoEliminacionWhatsApp(estadoWhatsApp,contactado);
+      if(aviso&&!confirm(aviso))return;
+      close({motivo,contactado,confirmarAviso:!!aviso});
     };
     document.body.append(dialog);dialog.showModal();textarea.focus();
   });
@@ -3885,12 +4005,13 @@ async function eliminarInscripcion(item, fila) {
   if (fila.dataset.eliminando === 'true') return;
   fila.dataset.eliminando = 'true';
   try {
-    const detalles = await solicitarDetallesEliminacion(item);
+    const apertura = await consultarAperturaWhatsApp(item);
+    const detalles = await solicitarDetallesEliminacion(item, apertura);
     if (!detalles) return;
     if (token !== sessionStorage.getItem('admin_session_token')) { alert('Vuelve a entrar al administrador.'); return; }
     const { data, error } = await supabase.rpc('rpc_eliminar_compra_auditada', {
       _id: item.id, _motivo: detalles.motivo, _session_token: token, _device_id: device,
-      _cliente_contactado: detalles.contactado
+      _cliente_contactado: detalles.contactado, _confirmar_aviso: detalles.confirmarAviso
     });
     if (error) throw error;
     // El comprobante queda protegido por el servidor hasta que expire su historial.

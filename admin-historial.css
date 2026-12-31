@@ -43,3 +43,10 @@
 .eliminar-acciones{display:flex;gap:10px;justify-content:stretch}
 .eliminar-acciones button{min-height:44px;flex:1;border-radius:8px;border:1px solid #ad99ba;padding:8px;font-weight:650;background:#fff;color:#392148;cursor:pointer}
 .eliminar-acciones button[type=submit]{background:#9d2436;color:white;border-color:#9d2436}
+
+/* Advertencia de contacto: no bloquea el acceso a WhatsApp ni oculta el motivo. */
+.eliminar-aviso-contacto{display:flex;flex-direction:column;gap:8px;padding:12px;margin:0 0 15px;border:1px solid #d9aa43;border-radius:10px;background:#fff1d0;color:#69460b;text-align:left}
+.eliminar-aviso-contacto .eliminar-whatsapp-resumen{font-weight:700;line-height:1.38;font-size:14px;margin:0;overflow-wrap:anywhere}
+.eliminar-aviso-contacto.eliminar-aviso-ok{border-color:#83b39b;background:#e8f5ec;color:#285f44}
+.eliminar-contactar-whatsapp{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border-radius:8px;background:#28794b;color:#fff!important;text-decoration:none!important;font-weight:700;text-align:center}
+.eliminar-contactar-whatsapp:focus-visible{outline:3px solid #a476d1;outline-offset:2px}

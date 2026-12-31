@@ -32,6 +32,11 @@
     line(card,'Monto',row.monto==null?null:row.monto+' Bs');line(card,'Referencia',row.referencia);
     line(card,'Estado anterior',row.estado);line(card,'Motivo',row.motivo);
     line(card,'¿Se le escribió al cliente?',row.cliente_contactado===true?'Sí':row.cliente_contactado===false?'No':'No registrado');
+    line(card,'Apertura desde WhatsApp del administrador',row.whatsapp_aperturas==null?'Control no disponible en este registro':row.whatsapp_aperturas>0?'Sí · '+row.whatsapp_aperturas+(row.whatsapp_aperturas===1?' apertura':' aperturas'):'No registrada');
+    if(row.whatsapp_primera_apertura)line(card,'Primera apertura',new Date(row.whatsapp_primera_apertura).toLocaleString('es-VE',{timeZone:'America/Caracas'}));
+    if(row.whatsapp_ultima_apertura&&row.whatsapp_ultima_apertura!==row.whatsapp_primera_apertura)line(card,'Última apertura',new Date(row.whatsapp_ultima_apertura).toLocaleString('es-VE',{timeZone:'America/Caracas'}));
+    if(row.whatsapp_ultimo_dispositivo)line(card,'Dispositivo de la última apertura',row.whatsapp_ultimo_dispositivo);
+    if(row.aviso_sin_contacto_confirmado===true)line(card,'Advertencia de contacto','Confirmada antes de eliminar');
     line(card,'Cuenta',row.correo);line(card,'Dispositivo',row.dispositivo);
     line(card,'N.º de registro',row.id);
     if(row.comprobante){
