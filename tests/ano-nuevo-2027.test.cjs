@@ -57,6 +57,8 @@ function setup({now=START-1,route='/',main=true,selector=null,animation=false,st
  if(main){
   const welcome=create(body,'section','bienvenida');welcome.dataset.navidad='true';
   create(welcome,'img','imagenPremiosInicio');
+  create(welcome,'p','ayuda-flyer').className='flyer-ayuda';
+  create(welcome,'div','navidad-saludo');
   create(welcome,'button','comprar');
   const old=create(body,'div','navidad-adornos-publicos');
   body.dataset.navidadPublica='true';
@@ -84,7 +86,12 @@ test('horario de Venezuela, cambio y caducidad; preserva todos los botones',()=>
  assert.equal(f.html.dataset.ano27Descanso,'true');
  assert.ok(descend(f.html).some(e=>e.textContent==='Hoy, 1 de enero, no habrá sorteo.'));
  assert.ok(f.document.getElementById('imagenPremiosInicio'),'el flyer original queda intacto');
- assert.match(f.document.getElementById('ano27-estilo').textContent,/#bienvenida #imagenPremiosInicio/);
+ assert.doesNotMatch(f.document.getElementById('ano27-estilo').textContent,/#imagenPremiosInicio|\.flyer-ayuda/,'el tema no modifica la visibilidad del cartel');
+ const welcome=f.document.getElementById('bienvenida');
+ const flyer=f.document.getElementById('imagenPremiosInicio');
+ const actualSaludo=f.themeNodes().find(e=>e.classList.contains('ano27-banner--principal'));
+ assert.equal(welcome.children.indexOf(actualSaludo),welcome.children.indexOf(f.document.getElementById('navidad-saludo'))+1);
+ assert.ok(welcome.children.indexOf(flyer)<welcome.children.indexOf(actualSaludo));
  assert.equal(f.themeNodes().length,12);
  assert.equal(f.document.getElementById('bienvenida').dataset.navidad,'false');
  assert.equal(f.document.getElementById('navidad-adornos-publicos'),null);
@@ -126,8 +133,9 @@ test('páginas independientes y aplicación de Instagram',()=>{
 test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
  for(const p of routes){
   const html=fs.readFileSync(path.join(ROOT,p),'utf8');
-  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-4"><\/script>/g)||[];
+  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-[45]"><\/script>/g)||[];
   assert.equal(matches.length,1,p);
+  if(p==='index.html')assert.match(matches[0],/v=20270101-5/);
  }
  const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
  assert.match(home,/id="control-navidad-2026"/);

@@ -38,13 +38,12 @@ html[data-ano27="true"] .ano27-banner,html[data-ano27="true"] .ano27-etiqueta {
    -webkit-background-clip:text;background-clip:text;color:transparent}
 }
 .ano27-mensaje{font-size:11.5px;line-height:1.35;color:#fff5e4;max-width:260px;margin:1px 0 0;font-weight:500}
-/* El 1 de enero el saludo ocupa el lugar del flyer. El archivo sigue intacto. */
+/* El saludo de Año Nuevo complementa el flyer del próximo sorteo; nunca lo oculta. */
+.ano27-banner--principal{min-height:70px;padding:9px 34px;margin:7px auto 8px}
+.ano27-banner--principal .ano27-ano{font-size:34px}
 .ano27-descanso{display:none}
-html[data-ano27-descanso="true"] #bienvenida #imagenPremiosInicio,
-html[data-ano27-descanso="true"] #bienvenida .flyer-ayuda{display:none!important}
-html[data-ano27-descanso="true"] #bienvenida .ano27-banner--principal{min-height:170px;padding-top:15px;padding-bottom:15px}
 html[data-ano27-descanso="true"] #bienvenida .ano27-mensaje{display:none}
-html[data-ano27-descanso="true"] #bienvenida .ano27-descanso{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 0;padding:9px 9px 8px;border:1px solid #dbb56665;border-radius:10px;background:#1d0b31a8;color:#fff5e4;font-size:12px;line-height:1.4}
+html[data-ano27-descanso="true"] #bienvenida .ano27-descanso{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 0;padding:6px 8px;border:1px solid #dbb56665;border-radius:10px;background:#1d0b31a8;color:#fff5e4;font-size:12px;line-height:1.4}
 .ano27-descanso strong{color:#ffebac;font-size:14px;font-weight:800;line-height:1.3}
 .ano27-descanso span{font-size:12px;line-height:1.38;font-weight:500}
 .ano27-fuego{position:absolute;z-index:0;width:90px;height:90px;border-radius:50%;
@@ -88,7 +87,7 @@ html[data-ano27="true"] #cartones #resumen-seleccion-cartones {border-color:#cba
 html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
 @keyframes ano27-destello{0%,100%{opacity:.6}45%{opacity:1}70%{opacity:.7}}
 @keyframes ano27-confeti{0%{opacity:0;translate:0 -6px}40%,80%{opacity:.8}100%{opacity:.7;translate:0 0}}
-@media(max-width:365px){.ano27-banner--principal{min-height:112px;padding:9px 31px}.ano27-ano{font-size:46px}.ano27-mensaje{max-width:220px;font-size:11px}.ano27-bola{width:23px;height:23px;font-size:10px;bottom:7px}.ano27-bola--izq{left:7px}.ano27-bola--der{right:7px}}
+@media(max-width:365px){.ano27-banner--principal{min-height:70px;padding:8px 31px}.ano27-banner--principal .ano27-ano{font-size:30px}.ano27-mensaje{max-width:220px;font-size:11px}.ano27-bola{width:23px;height:23px;font-size:10px;bottom:7px}.ano27-bola--izq{left:7px}.ano27-bola--der{right:7px}}
 @media(prefers-reduced-motion:reduce){.ano27-fuego,.ano27-confeti{animation:none!important}}
 `;
   let enabled = false, timer = null;
@@ -180,7 +179,7 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     const inicio=document.getElementById('bienvenida');
     if (inicio) {
       const photo=document.getElementById('imagenPremiosInicio')||inicio.querySelector('.logo');
-      const anchor=inicio.querySelector('.flyer-ayuda')||photo;
+      const anchor=document.getElementById('navidad-saludo')||inicio.querySelector('.flyer-ayuda')||photo;
       if (anchor) remember(banner(true),anchor,'after'); else remember(banner(true),inicio,'prepend');
       for (const id of SECTION_IDS) {
         const section=document.getElementById(id); if(!section)continue;
