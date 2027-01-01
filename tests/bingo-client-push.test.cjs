@@ -96,3 +96,20 @@ test('sólo las aperturas autónomas o eventos de instalación crean el identifi
  const reopened=boot(true);await tick();assert.equal(reopened.calls[0].id,id);assert.equal(creates,1);
  web.listeners.appinstalled();await tick();assert.equal(web.calls[0].id,id);assert.equal(creates,1);
 });
+
+test('la prueba requiere un administrador y sólo envía al dispositivo que presenta su suscripción',async()=>{
+ mod=mod||await import('../supabase/functions/bingo-cliente-push/handler.mjs');
+ const sent=[],paths=[],waits=[];let authorized=false,found=true;
+ const api=async(p,o,t)=>{paths.push(p);if(p==='rpc/bingo_push_admin_autorizar')return authorized;
+ if(p.startsWith('bingo_push_subscriptions?'))return found?[{id:'device',endpoint:sub.endpoint,p256dh:sub.keys.p256dh,auth_key:sub.keys.auth}]:[];
+ if(p.startsWith('bingo_push_keys?'))return [{public_key:'PUBLIC',private_key:'SECRET'}];
+ return null;};
+ const handler=mod.createHandler({api,generateKeys:()=>{},wait:async ms=>waits.push(ms),send:async(s,p)=>sent.push({s,p:JSON.parse(p)})});
+ const body={action:'admin_test',sessionToken:'session',deviceId:'device',subscription:sub};
+ assert.equal((await handler(req(body))).status,403);assert.equal(sent.length,0);
+ authorized=true;found=false;assert.equal((await handler(req(body))).status,404);assert.equal(sent.length,0);
+ found=true;assert.equal((await handler(req(body))).status,200);assert.equal(sent.length,1);
+ assert.equal(sent[0].s.endpoint,sub.endpoint);assert.equal(sent[0].p.url,'/');assert.ok(sent[0].p.title.includes('Prueba'));
+ assert.deepEqual(waits,[6000]);assert.ok(paths.some(p=>p.includes('auth_key=eq.')&&p.includes('active=eq.true')));
+ assert.ok(!paths.some(p=>p.includes('bingo_push_claim')));
+});

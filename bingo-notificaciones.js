@@ -102,7 +102,7 @@
   installedCount=document.getElementById('bingo-install-count'),installedPush=document.getElementById('bingo-install-push'),installedNoPush=document.getElementById('bingo-install-no-push'),
   result=document.getElementById('bingo-push-admin-status'),last=document.getElementById('bingo-push-last'),
   refresh=document.getElementById('bingo-push-refresh'),resume=document.getElementById('bingo-push-resume'),
-  sendBtn=document.getElementById('bingo-push-send');
+  sendBtn=document.getElementById('bingo-push-send'),testBtn=document.getElementById('bingo-push-test');
  let sending=false,lastCampaign=null,viewGeneration=0,visible=false;
  const active=()=>!panel.classList.contains('oculto')&&tab.classList.contains('active');
  const session=()=>({sessionToken:sessionStorage.getItem('admin_session_token'),deviceId:sessionStorage.getItem('device_id')||localStorage.getItem('admin_device_id')||localStorage.getItem('device_id')});
@@ -121,7 +121,7 @@
   installedPush.textContent=metrics?String(metrics.with_notifications??0):'—';
   installedNoPush.textContent=metrics?String(metrics.without_notifications??0):'—';
  }
- function busyAdmin(value){sending=value;sendBtn.disabled=value;refresh.disabled=value;resume.disabled=value;}
+ function busyAdmin(value){sending=value;sendBtn.disabled=value;refresh.disabled=value;resume.disabled=value;testBtn.disabled=value;}
  async function info(){
   if(!active()||sending)return;
   const gen=++viewGeneration;busyAdmin(true);
@@ -143,6 +143,19 @@
    result.textContent='Enviando… '+(c.total-c.pending-c.sending)+' de '+c.total;
   }
  }
+ testBtn.addEventListener('click',async()=>{
+  if(sending||!active())return;
+  if(!supported()||Notification.permission!=='granted'||!registration){result.textContent='Activa las notificaciones desde el inicio de la app en este teléfono.';return;}
+  const gen=viewGeneration;busyAdmin(true);
+  try{
+   const current=await registration.pushManager.getSubscription();
+   if(!current){result.textContent='Activa las notificaciones en este dispositivo primero.';return;}
+   result.textContent='La prueba se enviará en 6 segundos. Puedes salir a la pantalla de inicio del teléfono.';
+   await admin('admin_test',{subscription:current.toJSON()});
+   if(gen===viewGeneration&&active())result.textContent='Prueba aceptada por el servicio. Revisa las notificaciones del teléfono.';
+  }catch(e){if(gen===viewGeneration)result.textContent=e.message;}
+  finally{busyAdmin(false);}
+ });
  refresh.addEventListener('click',info);
  resume.addEventListener('click',async()=>{
   if(sending||!active()||!lastCampaign)return;

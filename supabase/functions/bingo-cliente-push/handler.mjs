@@ -14,7 +14,7 @@ export function subscriptionValid(s){return !!s&&endpointValid(s.endpoint)&&byte
 const q=encodeURIComponent;
 const post=body=>({method:'POST',body:JSON.stringify(body)});
 const patch=body=>({method:'PATCH',body:JSON.stringify(body)});
-export function createHandler({api,generateKeys,send}){
+export function createHandler({api,generateKeys,send,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}){
  const rpc=(n,body,token)=>api('rpc/'+n,post(body),token);
  async function keys(){
   let rows=await api('bingo_push_keys?singleton=eq.true&select=public_key,private_key');
@@ -64,11 +64,29 @@ export function createHandler({api,generateKeys,send}){
     await rpc('bingo_app_installation_seen',{p_id:data.id,p_observed:data.observed,p_endpoint:sub?.endpoint??null,p_auth:sub?.keys.auth??null});
     return json({ok:true});
    }
-   if(!['admin_info','admin_create','admin_batch'].includes(action))return json({error:'Acción inválida'},400);
+   if(!['admin_info','admin_create','admin_batch','admin_test'].includes(action))return json({error:'Acción inválida'},400);
    const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';
    if(!token||typeof data.sessionToken!=='string'||typeof data.deviceId!=='string'||data.sessionToken.length>1024||data.deviceId.length>256)return json({error:'Sesión no autorizada'},403);
    let allowed=false;try{allowed=await rpc('bingo_push_admin_autorizar',{p_token:data.sessionToken,p_device:data.deviceId},token);}catch{}
    if(allowed!==true)return json({error:'Sesión no autorizada'},403);
+   if(action==='admin_test'){
+    const sub=data.subscription;
+    if(!subscriptionValid(sub))return json({error:'Activa los avisos en este dispositivo primero.'},400);
+    // La prueba sólo usa la suscripción currente con su secreto de posesión.
+    const rows=await api('bingo_push_subscriptions?endpoint=eq.'+q(sub.endpoint)+'&auth_key=eq.'+q(sub.keys.auth)+'&active=eq.true&select=id,endpoint,p256dh,auth_key');
+    if(!rows.length||rows[0].p256dh!==sub.keys.p256dh)return json({error:'No hay una suscripción activa en este dispositivo.'},404);
+    const row=rows[0],vapid=await keys();
+    await wait(6000);
+    try{
+     await send({endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth_key}},JSON.stringify({
+      title:'🔔 Prueba de Bingo Andino 75',body:'¡Tus notificaciones funcionan! Toca para abrir la app.',id:'prueba-'+crypto.randomUUID(),url:'/'
+     }),{subject:'mailto:bingoandino75@gmail.com',publicKey:vapid.public_key,privateKey:vapid.private_key});
+    }catch(e){
+     if([404,410].includes(e?.statusCode))await api('bingo_push_subscriptions?id=eq.'+q(row.id),patch({active:false,updated_at:new Date().toISOString()}));
+     return json({error:'No se pudo entregar la prueba al servicio de notificaciones.'},502);
+    }
+    return json({ok:true});
+   }
    if(action==='admin_info'){
     // El conteo exacto se obtiene con el RPC dedicado; nunca enviamos los endpoints.
     const count=await rpc('bingo_push_count',{});
