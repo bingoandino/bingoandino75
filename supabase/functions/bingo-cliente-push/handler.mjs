@@ -56,6 +56,14 @@ export function createHandler({api,generateKeys,send}){
     }
     return json({ok:true});
    }
+   if(action==='installation'){
+    // Identificador aleatorio de la instalación, sin identidad ni datos de compra.
+    if(typeof data.id!=='string'||!UUID.test(data.id)||typeof data.observed!=='boolean')return json({error:'Instalación inválida'},400);
+    const sub=data.subscription;
+    if(sub!=null&&(!data.observed||!subscriptionValid(sub)))return json({error:'Suscripción inválida'},400);
+    await rpc('bingo_app_installation_seen',{p_id:data.id,p_observed:data.observed,p_endpoint:sub?.endpoint??null,p_auth:sub?.keys.auth??null});
+    return json({ok:true});
+   }
    if(!['admin_info','admin_create','admin_batch'].includes(action))return json({error:'Acción inválida'},400);
    const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';
    if(!token||typeof data.sessionToken!=='string'||typeof data.deviceId!=='string'||data.sessionToken.length>1024||data.deviceId.length>256)return json({error:'Sesión no autorizada'},403);
@@ -65,7 +73,7 @@ export function createHandler({api,generateKeys,send}){
     // El conteo exacto se obtiene con el RPC dedicado; nunca enviamos los endpoints.
     const count=await rpc('bingo_push_count',{});
     const last=await api('bingo_push_campaigns?select=id&order=created_at.desc&limit=1');
-    return json({subscribers:count,last:last.length?await rpc('bingo_push_summary',{p_id:last[0].id}):null});
+    return json({subscribers:count,installations:await rpc('bingo_app_installation_stats',{}),last:last.length?await rpc('bingo_push_summary',{p_id:last[0].id}):null});
    }
    if(!UUID.test(data.id||''))return json({error:'Envío inválido'},400);
    if(action==='admin_create'){

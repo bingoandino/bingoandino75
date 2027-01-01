@@ -15,6 +15,31 @@
  const supported=()=>window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const standalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone;
+
+ // Sólo se registra instalación detectada por el modo autónomo o appinstalled.
+ // No se cuenta a todos los visitantes normales de la web.
+ const INSTALL_KEY='bingo_app_installation_id_v1';
+ let installationId=null,installationQueue=Promise.resolve(),observedPush=false;
+ function knownInstallation(create=false){
+   try{
+    let id=localStorage.getItem(INSTALL_KEY);
+    if(!id&&create){id=crypto.randomUUID();localStorage.setItem(INSTALL_KEY,id);}
+    return id;
+   }catch{return null;} // Sin almacenamiento persistente, no inflar el conteo.
+ }
+ function reportInstallation(observed=false,subscription=null){
+   const id=installationId;if(!id)return;
+   const snapshot=subscription?.toJSON()??null;
+   installationQueue=installationQueue.catch(()=>{}).then(()=>call('installation',{id,observed,subscription:snapshot})).catch(()=>{});
+ }
+ function detectedInstallation(){
+   installationId=knownInstallation(true);
+   reportInstallation(false);
+   if(observedPush)reportInstallation(true,registered?sub:null);
+ }
+ installationId=knownInstallation();
+ if(standalone())detectedInstallation();
+ window.addEventListener('appinstalled',detectedInstallation);
  const status=t=>{note.textContent=t;note.hidden=!t;note.style.display=t?'':'none';};
  function render(){
    btn.disabled=busy;
@@ -43,6 +68,8 @@
      if(sub&&Notification.permission==='granted'){
        await call('subscribe',{subscription:sub.toJSON()});registered=true;
      }
+     observedPush=true;
+     if(standalone()||installationId)reportInstallation(true,registered?sub:null);
      status('');
    }catch{status('No se pudieron preparar los avisos. Toca el botón para reintentar.');}
    finally{busy=false;render();}
@@ -58,11 +85,11 @@
      try {await call('unsubscribe',{subscription:sub.toJSON()});}catch{}
      const removed=await sub.unsubscribe();
      if(!removed&&await registration.pushManager.getSubscription())throw Error('No se pudo desactivar.');
-     registered=false;sub=null;status('Notificaciones desactivadas.');
+     registered=false;sub=null;observedPush=true;reportInstallation(true,null);status('Notificaciones desactivadas.');
     }else{
      // subscribe() desde el toque del cliente muestra la solicitud de permiso del dispositivo.
      if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
-     await call('subscribe',{subscription:sub.toJSON()});registered=true;
+     await call('subscribe',{subscription:sub.toJSON()});registered=true;observedPush=true;reportInstallation(true,sub);
      status('¡Listo! Recibirás nuestros avisos aunque cierres la app.');
     }
    }catch{status(Notification.permission==='denied'?'El permiso fue bloqueado. Puedes cambiarlo en los ajustes del dispositivo.':'No se completó la operación. Toca nuevamente para reintentar.');}
@@ -72,6 +99,7 @@
 
  if(!tab||!panel)return;
  const form=document.getElementById('bingo-push-admin-form'),count=document.getElementById('bingo-push-count'),
+  installedCount=document.getElementById('bingo-install-count'),installedPush=document.getElementById('bingo-install-push'),installedNoPush=document.getElementById('bingo-install-no-push'),
   result=document.getElementById('bingo-push-admin-status'),last=document.getElementById('bingo-push-last'),
   refresh=document.getElementById('bingo-push-refresh'),resume=document.getElementById('bingo-push-resume'),
   sendBtn=document.getElementById('bingo-push-send');
@@ -88,6 +116,11 @@
   if(!c){last.textContent='Aún no hay envíos.';return;}
   last.textContent=c.title+' · '+c.total+' destinatarios · '+c.accepted+' aceptadas por el servicio · '+c.expired+' caducadas · '+c.failed+' fallidas · '+c.skipped+' omitidas · '+(c.pending+c.sending)+' pendientes.';
  }
+ function showInstallations(metrics){
+  installedCount.textContent=metrics?String(metrics.installed??0):'—';
+  installedPush.textContent=metrics?String(metrics.with_notifications??0):'—';
+  installedNoPush.textContent=metrics?String(metrics.without_notifications??0):'—';
+ }
  function busyAdmin(value){sending=value;sendBtn.disabled=value;refresh.disabled=value;resume.disabled=value;}
  async function info(){
   if(!active()||sending)return;
@@ -95,7 +128,7 @@
   try{
    const d=await admin('admin_info');
    if(gen!==viewGeneration||!active())return;
-   count.textContent=String(d.subscribers??0);showCampaign(d.last);
+   count.textContent=String(d.subscribers??0);showInstallations(d.installations);showCampaign(d.last);
    result.textContent='Los avisos solo se envían a dispositivos suscritos.';
   }catch(e){if(gen===viewGeneration)result.textContent=e.message;}
   finally{busyAdmin(false);}
@@ -126,7 +159,7 @@
   const gen=viewGeneration;busyAdmin(true);
   try{
    const information=await admin('admin_info');if(!active()||gen!==viewGeneration)return;
-   count.textContent=String(information.subscribers??0);showCampaign(information.last);
+   count.textContent=String(information.subscribers??0);showInstallations(information.installations);showCampaign(information.last);
    if(!information.subscribers){result.textContent='Aún no hay dispositivos suscritos. No se ha enviado nada.';return;}
    if(information.last&&(information.last.pending||information.last.sending)){result.textContent='Hay un envío pendiente. Continúalo antes de crear otro.';return;}
    const id=crypto.randomUUID();
@@ -137,7 +170,7 @@
  });
  function update(){
   const now=active();if(now===visible)return;visible=now;
-  if(now)info();else{viewGeneration++;count.textContent='—';result.textContent='';last.textContent='';lastCampaign=null;resume.hidden=true;resume.style.display='none';}
+  if(now)info();else{viewGeneration++;count.textContent='—';showInstallations(null);result.textContent='';last.textContent='';lastCampaign=null;resume.hidden=true;resume.style.display='none';}
  }
  const observer=new MutationObserver(update);
  observer.observe(panel,{attributes:true,attributeFilter:['class']});observer.observe(tab,{attributes:true,attributeFilter:['class']});

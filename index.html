@@ -45,7 +45,7 @@
 <script src="admin-premios.js?v=20261117-3" defer></script>
 <script src="admin-historial.js?v=20261116-1" defer></script>
 <script src="admin-eliminadas.js?v=20261231-whatsapp-1" defer></script>
-<script src="/bingo-notificaciones.js?v=20270101-1" defer></script>
+<script src="/bingo-notificaciones.js?v=20270101-2" defer></script>
 
 <style id="estilo-navidad-2026">
 /* Decoración temporal: solo bienvenida y detalle del asistente en inicio. */
@@ -533,7 +533,13 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
 
   <div id="tab-notificaciones" class="tab-content">
     <h3>🔔 Notificaciones a clientes</h3>
-    <p>Dispositivos suscritos: <strong id="bingo-push-count">—</strong></p>
+    <div class="stats-grid" aria-label="Estadísticas de instalaciones detectadas">
+      <div class="stat-card"><div class="stat-icon">📲</div><div class="stat-info"><span class="stat-number" id="bingo-install-count">—</span><span class="stat-label">App instalada detectada</span></div></div>
+      <div class="stat-card"><div class="stat-icon">🔔</div><div class="stat-info"><span class="stat-number" id="bingo-install-push">—</span><span class="stat-label">Instaladas con avisos</span></div></div>
+      <div class="stat-card"><div class="stat-icon">🔕</div><div class="stat-info"><span class="stat-number" id="bingo-install-no-push">—</span><span class="stat-label">Instaladas sin avisos</span></div></div>
+    </div>
+    <p>Instalaciones detectadas desde que se habilitó esta función; no incluye las que aún no han vuelto a abrir la app. Se cuentan dispositivos registrados, no personas.</p>
+    <p>Todos los dispositivos suscritos a notificaciones (incluido el navegador): <strong id="bingo-push-count">—</strong></p>
     <button id="bingo-push-refresh" type="button" class="btn-admin">Actualizar</button>
     <form id="bingo-push-admin-form" style="display:grid;gap:10px;max-width:520px;margin-top:16px">
       <label>Título<input name="titulo" type="text" maxlength="80" required placeholder="Título del anuncio" style="display:block;width:100%"></label>

@@ -59,3 +59,40 @@ test('service worker muestra aviso y abre el inicio sin interceptar solicitudes'
  assert.match(js,/addEventListener\('click',async/);assert.match(js,/pushManager\.subscribe/);
  assert.doesNotMatch(js,/Notification\.requestPermission\(/);
 });
+
+test('la métrica de instalaciones acepta sólo identificadores válidos y no expone suscripciones',async()=>{
+ mod=mod||await import('../supabase/functions/bingo-cliente-push/handler.mjs');
+ const id='d88c5c61-3f85-4d6f-8228-55bbfa297c89',calls=[];
+ const stats={installed:3,with_notifications:1,without_notifications:2};
+ const api=async(p,o,t)=>{calls.push([p,o,t]);if(p==='rpc/bingo_push_admin_autorizar')return true;
+ if(p==='rpc/bingo_push_count')return 1;
+ if(p==='rpc/bingo_app_installation_stats')return stats;
+ if(p.startsWith('bingo_push_campaigns?'))return [];
+ return null;};
+ const handler=mod.createHandler({api,generateKeys:()=>{},send:()=>{throw Error('no delivery');}});
+ assert.equal((await handler(req({action:'installation',id:'bad',observed:false}))).status,400);
+ assert.equal((await handler(req({action:'installation',id,observed:false}))).status,200);
+ assert.equal((await handler(req({action:'installation',id,observed:true,subscription:sub}))).status,200);
+ const links=calls.filter(([p])=>p==='rpc/bingo_app_installation_seen').map(([,o])=>JSON.parse(o.body));
+ assert.deepEqual(links[0],{p_id:id,p_observed:false,p_endpoint:null,p_auth:null});
+ assert.equal(links[1].p_endpoint,sub.endpoint);
+ const r=await handler(req({action:'admin_info',sessionToken:'session',deviceId:'device'}));assert.deepEqual((await r.json()).installations,stats);
+});
+test('sólo las aperturas autónomas o eventos de instalación crean el identificador persistente',async()=>{
+ const source=fs.readFileSync(path.join(root,'bingo-notificaciones.js'),'utf8');
+ const storage=new Map(),id='d88c5c61-3f85-4d6f-8228-55bbfa297c89';
+ let creates=0;
+ function boot(standalone){
+  const calls=[],listeners={},label={textContent:''},btn={querySelector:()=>label,setAttribute(){},addEventListener(){}},note={style:{}};
+  const document={getElementById:name=>name==='bingo-push-toggle'?btn:name==='bingo-push-status'?note:null};
+  const window={isSecureContext:false,matchMedia:()=>({matches:standalone}),addEventListener:(n,fn)=>listeners[n]=fn,supabase:{functions:{invoke:async(name,args)=>{calls.push(args.body);return {data:{ok:true}};}}}};
+  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+  vm.runInNewContext(source,{document,window,navigator:{userAgent:'Android',platform:'',maxTouchPoints:1},localStorage,crypto:{randomUUID:()=>{creates++;return id;}}});
+  return {calls,listeners};
+ }
+ const tick=()=>new Promise(r=>setImmediate(r));
+ const web=boot(false);await tick();assert.equal(web.calls.length,0);assert.equal(creates,0);
+ const installed=boot(true);await tick();assert.equal(installed.calls[0].action,'installation');assert.equal(creates,1);
+ const reopened=boot(true);await tick();assert.equal(reopened.calls[0].id,id);assert.equal(creates,1);
+ web.listeners.appinstalled();await tick();assert.equal(web.calls[0].id,id);assert.equal(creates,1);
+});
