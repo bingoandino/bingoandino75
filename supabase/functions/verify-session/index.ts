@@ -51,6 +51,8 @@ serve(async (req) => {
       .select("session_token, device_id, expires_at")
       .eq("session_token", sessionToken)
       .eq("activa", true)
+      .eq("tipo", "admin")
+      .eq("user_email", verified.email?.trim().toLowerCase())
       .single();
 
     if (error || !data) {
@@ -77,7 +79,7 @@ serve(async (req) => {
     const expiresAt = new Date(data.expires_at);
     const now = new Date();
 
-    if (Number.isNaN(expiresAt.getTime()) || now > expiresAt) {
+    if (Number.isNaN(expiresAt.getTime()) || now >= expiresAt) {
       await supabase
         .from("sesiones_activas")
         .update({ activa: false, cerrada_en: now.toISOString() })
@@ -88,26 +90,16 @@ serve(async (req) => {
       });
     }
 
-    // 4) Actualizar actividad (y opcionalmente extender)
-    const thirtyMinutesFromNow = new Date(now.getTime() + 30 * 60 * 1000);
-    let outExpiresAt = data.expires_at;
+    // El vencimiento es fijo: las 00:00 de Venezuela establecidas por el servidor.
+    // La verificación sólo registra actividad y jamás prolonga una sesión.
+    await supabase
+      .from("sesiones_activas")
+      .update({ ultima_actividad: now.toISOString() })
+      .eq("session_token", sessionToken)
+      .eq("device_id", deviceId)
+      .eq("activa", true);
 
-    if (expiresAt < thirtyMinutesFromNow) {
-      const newExpiresAt = new Date(now.getTime() + 2 * 60 * 60 * 1000); // +2h
-      outExpiresAt = newExpiresAt.toISOString();
-
-      await supabase
-        .from("sesiones_activas")
-        .update({ ultima_actividad: now.toISOString(), expires_at: outExpiresAt })
-        .eq("session_token", sessionToken);
-    } else {
-      await supabase
-        .from("sesiones_activas")
-        .update({ ultima_actividad: now.toISOString() })
-        .eq("session_token", sessionToken);
-    }
-
-    return new Response(JSON.stringify({ valid: true, sameDevice: true, expiresAt: outExpiresAt }), {
+    return new Response(JSON.stringify({ valid: true, sameDevice: true, expiresAt: data.expires_at, serverNow: now.toISOString() }), {
       status: 200, headers: jsonHeaders,
     });
 

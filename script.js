@@ -131,10 +131,9 @@ function mensajeErrorAdminOTP(e){
     return '⏳ Supabase está limitando las solicitudes de código. Espera al menos 1 minuto antes de volver a pedirlo.';
   return '❌ No se pudo solicitar el código: '+(mensaje||'error del servicio de correo');
 }
-// Timeout de sesión (30 minutos)
-const SESSION_TIMEOUT = 30 * 60 * 1000;
-console.log('✅ SESSION_TIMEOUT =', SESSION_TIMEOUT, 'ms =', SESSION_TIMEOUT/60000, 'minutos');
-let inactivityTimer;
+// Vencimiento diario fijo del administrador, definido por el servidor.
+let adminExpiryTimer;
+let adminServerOffsetMs=0;
 
 // Timeout OTP (10 minutos)
 let otpTimeout = null;
@@ -249,38 +248,26 @@ function agregarVersionCacheUrl(url) {
 
 // ==================== SISTEMA DE SESIÓN ÚNICA ====================
 // Función para cerrar sesión
- async function cerrarSesionAdmin() {
-  // Cierre “silencioso” para expiración / sesión inválida
-  // No pedir confirmación, solo cerrar.
-  await logoutAdminSilencioso();
+async function cerrarSesionAdmin(mostrarLogin=true){
+  await logoutAdminSilencioso(mostrarLogin);
 }
-
-// Igual que logoutAdmin, pero sin confirm()
-async function logoutAdminSilencioso() {
-  const email = sessionStorage.getItem('admin_email');
-  const deviceId =
-    sessionStorage.getItem('device_id') ||
-    localStorage.getItem('admin_device_id') ||
-    localStorage.getItem('device_id');
-
-  const sessionToken = sessionStorage.getItem('admin_session_token');
-
-  try {
-    if (email && deviceId) {
-      await fetch('https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/admin-auth', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho'
-        },
-        body: JSON.stringify({ action: 'logout', email, deviceId, sessionToken })
-      });
+async function logoutAdminSilencioso(mostrarLogin=true){
+  const email=sessionStorage.getItem('admin_email');
+  const deviceId=sessionStorage.getItem('device_id')||localStorage.getItem('admin_device_id')||localStorage.getItem('device_id');
+  const sessionToken=sessionStorage.getItem('admin_session_token');
+  clearAdminSession();
+  if(mostrarLogin)resetToLoginState();
+  try{
+    if(email&&deviceId&&sessionToken)await fetch('https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/admin-auth',{
+      method:'POST',headers:await cabecerasAdminAutenticadas(),
+      body:JSON.stringify({action:'logout',email,deviceId,sessionToken})
+    });
+  }catch(e){console.warn('Cierre local completado; no se pudo notificar al servidor:',e);}
+  finally{
+    // No cerrar una sesión nueva iniciada durante esta petición ni otros dispositivos.
+    if(!sessionStorage.getItem('admin_session_token')&&!sessionStorage.getItem('pending_admin_login_proof')){
+      try{await supabase.auth.signOut({scope:'local'});}catch(e){console.warn('No se pudo revocar la sesión local de autenticación:',e);}
     }
-  } catch (e) {
-    console.warn('Logout silencioso falló (red), limpiando local igual:', e);
-  } finally {
-    clearAdminSession();
-    resetToLoginState();
   }
 }
 
@@ -311,10 +298,7 @@ async function logoutAdmin() {
       'https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/admin-auth',
       {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho'
-        },
+        headers: await cabecerasAdminAutenticadas(),
         body: JSON.stringify({
           action: 'logout',
           email: email,
@@ -371,9 +355,9 @@ function clearAdminSession() {
   }
   
   // Detener timers si existen
-  if (typeof inactivityTimer !== 'undefined' && inactivityTimer) {
-    clearTimeout(inactivityTimer);
-  }
+  if (adminExpiryTimer) clearTimeout(adminExpiryTimer);
+  adminExpiryTimer=null;
+  adminServerOffsetMs=0;
   if (typeof sessionCheckInterval !== 'undefined' && sessionCheckInterval) {
     clearInterval(sessionCheckInterval);
   }
@@ -421,45 +405,36 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ==================== NUEVA: VERIFICACIÓN SESIÓN ÚNICA POR USUARIO ====================
 // Función para verificar si el usuario YA tiene sesión activa (en cualquier navegador)
+async function cabecerasAdminAutenticadas() {
+  const {data,error}=await supabase.auth.getSession();
+  const accessToken=data?.session?.access_token;
+  if(error||!accessToken)throw new Error('Vuelve a iniciar sesión en el administrador.');
+  return {'Content-Type':'application/json','apikey':'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho','Authorization':'Bearer '+accessToken};
+}
 async function verificarSesionAdmin() {
- const sessionToken = sessionStorage.getItem('admin_session_token');
-
-const deviceId =
-  sessionStorage.getItem('device_id') ||
-  localStorage.getItem('admin_device_id');
-  if (!sessionToken || !deviceId) return false;
-
-  try {
-    const response = await fetch(
-      'https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/verify-session',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho',
-          'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho'
-        },
-        body: JSON.stringify({ sessionToken, deviceId })
-      }
-    );
-
-    if (!response.ok) return false;
-
-    const result = await response.json();
-    console.log('VERIFY SESSION:', result);
-
-    if (result.expiresAt) {
-      sessionStorage.setItem('session_expires', result.expiresAt);
-      localStorage.setItem('session_expires', result.expiresAt);
-    }
-
-    return result.valid === true && result.sameDevice === true;
-  } catch (err) {
-    console.error('Error verificando sesión:', err);
+  const sessionToken=sessionStorage.getItem('admin_session_token');
+  const deviceId=sessionStorage.getItem('device_id')||localStorage.getItem('admin_device_id');
+  if(!sessionToken||!deviceId)return false;
+  try{
+    const response=await fetch('https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/verify-session',{
+      method:'POST',headers:await cabecerasAdminAutenticadas(),
+      body:JSON.stringify({sessionToken,deviceId})
+    });
+    if(!response.ok)return false;
+    const result=await response.json();
+    if(result.valid!==true||result.sameDevice!==true)return false;
+    const expires=Date.parse(result.expiresAt);
+    if(!Number.isFinite(expires))return false;
+    const serverNow=Date.parse(result.serverNow);
+    adminServerOffsetMs=Number.isFinite(serverNow)?serverNow-Date.now():0;
+    sessionStorage.setItem('session_expires',result.expiresAt);
+    localStorage.removeItem('session_expires');
+    return true;
+  }catch(err){
+    console.error('Error verificando sesión:',err);
     return false;
   }
 }
-
 
 // Función para mostrar alerta de sesión duplicada
 function mostrarAlertaSesionDuplicada() {
@@ -781,10 +756,7 @@ async function verificarOTP() {
       'https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/admin-auth',
       {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho'
-        },
+        headers: await cabecerasAdminAutenticadas(),
         body: JSON.stringify({ 
           email: email.toLowerCase().trim(), 
           deviceId: deviceId,
@@ -867,10 +839,7 @@ async function crearSesionUnicaOTP(email, deviceId) {
       'https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/admin-auth',
       {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho'
-        },
+        headers: await cabecerasAdminAutenticadas(),
         body: JSON.stringify({ 
           email: email.toLowerCase().trim(), 
           deviceId: deviceId,
@@ -1300,51 +1269,32 @@ async function mostrarPanelAdminOTP(sessionToken) {
 }
 
 
-// Función para actualizar actividad de sesión
-function actualizarActividadSesion() {
-  if (!sesionActiva) return;
-  
-  console.log('👀 Actividad detectada, actualizando sesión...');
-  
-  // Opcional: Notificar al servidor que la sesión sigue activa
-  const sessionToken = sessionStorage.getItem('admin_session_token');
-  if (sessionToken) {
-    // Aquí puedes hacer una llamada a tu Edge Function si quieres
-    // registrar la actividad en el servidor
+// Programar por fecha absoluta: mover el ratón o tocar la pantalla no cambia el vencimiento.
+function programarVencimientoAdmin() {
+  clearTimeout(adminExpiryTimer);adminExpiryTimer=null;
+  if(!sesionActiva)return;
+  const expires=Date.parse(sessionStorage.getItem('session_expires')||'');
+  const remaining=expires-(Date.now()+adminServerOffsetMs);
+  if(!Number.isFinite(remaining)||remaining<=0){
+    const panel=document.getElementById('admin-panel');
+    const wasVisible=panel&&!panel.classList.contains('oculto');
+    // Cerrar primero la interfaz; el servidor ya no acepta la sesión al vencer.
+    void cerrarSesionAdmin(wasVisible);
+    return;
   }
-}
-// Timer de inactividad
-function resetInactivityTimer() {
-  clearTimeout(inactivityTimer);
-  if (sesionActiva) {
-    console.log('⏰ Reiniciando timer de inactividad (30 minutos)');
-    inactivityTimer = setTimeout(async () => {
-      if (sesionActiva) {
-        console.log('⏰ Sesión expirada por inactividad');
-        alert('Sesión expirada por inactividad (30 minutos)');
-        await cerrarSesionAdmin();
-      }
-    }, SESSION_TIMEOUT);
-  }
+  adminExpiryTimer=setTimeout(programarVencimientoAdmin,remaining);
 }
 
-// Eventos para detectar actividad
-function iniciarDetectorActividad() {
-  if (detectorIniciado) return; // ⛔ evita doble ejecución
-  detectorIniciado = true;
-
-  console.log('👀 Iniciando detector de actividad');
-
- ['click', 'keypress', 'scroll', 'touchstart'].forEach(event => {
-    document.addEventListener(event, () => {
-      if (sesionActiva) {
-        actualizarActividadSesion();
-        resetInactivityTimer();
-      }
-    });
-  });
+// Nombre anterior conservado para los puntos de entrada existentes.
+function resetInactivityTimer(){programarVencimientoAdmin();}
+function iniciarDetectorActividad(){
+  if(detectorIniciado)return;
+  detectorIniciado=true;
+  // Los temporizadores de pestañas suspendidas se revisan al regresar.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)programarVencimientoAdmin();});
+  window.addEventListener('pageshow',programarVencimientoAdmin);
+  window.addEventListener('focus',programarVencimientoAdmin);
 }
-
 
 // Limpiar storage temporal
 function limpiarStorageTemporal() {
