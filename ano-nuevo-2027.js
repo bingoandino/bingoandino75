@@ -203,6 +203,115 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     for(const el of created.splice(0))el.remove();
     delete document.documentElement.dataset.ano27;delete document.documentElement.dataset.ano27Descanso;document.body.classList.remove('ano27-borde','ano27-instagram');
   }
+
+  // Fiesta visual de medianoche: una sola vez por navegador durante el 1 de enero.
+  const CELEBRATION_KEY = 'bingoandino75-ano27-fuegos-v1';
+  const CELEBRATION_MS = 15000;
+  let celebrated = false, closeCelebration = null;
+  function celebrate(now) {
+    if (celebrated || document.hidden || now < START || now >= REST_END) return;
+    if (typeof window.requestAnimationFrame !== 'function' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    try { if (window.localStorage.getItem(CELEBRATION_KEY)) { celebrated=true; return; } } catch (_) {}
+    const canvas = decorative('canvas','ano27-fiesta');
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx) return;
+    celebrated = true;
+    try { window.localStorage.setItem(CELEBRATION_KEY,'1'); } catch (_) {}
+    canvas.id='ano27-fiesta';
+    Object.assign(canvas.style,{
+      position:'fixed',inset:'0',width:'100%',height:'100%',
+      zIndex:'2147483640',pointerEvents:'none',display:'block',
+      margin:'0',padding:'0',border:'0',background:'transparent'
+    });
+    document.body.append(canvas);
+    const palette=['#f9ce55','#fff2ba','#fffaf1','#bd7af5','#8f43d1','#e0a7ff'];
+    const random=(a,b)=>a+Math.random()*(b-a);
+    const particles=[],rockets=[],confetti=[];
+    let w=0,h=0,ratio=1,frame=0,first=null,last=null,next=0,nextConfetti=0,finished=false,cleanupTimer=null;
+    function resize(){
+      const nw=Math.max(1,window.innerWidth),nh=Math.max(1,window.innerHeight);
+      if(nw===w&&nh===h)return;
+      w=nw;h=nh;ratio=Math.min(window.devicePixelRatio||1,1.5);
+      canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+    }
+    function launch(){
+      const x=random(w*.13,w*.87),y=random(h*.12,h*.69);
+      const sx=Math.max(0,Math.min(w,x+random(-w*.26,w*.26)));
+      rockets.push({x,y,sx,age:0,life:random(.48,.83),color:palette[Math.floor(random(0,palette.length))]});
+    }
+    function explode(r){
+      const n=w<550?46:70, phase=random(0,Math.PI*2), speed=Math.min(w,h)*.37;
+      for(let i=0;i<n;i++){
+        const a=phase+i/n*Math.PI*2+random(-.045,.045),v=random(.45,1.15)*speed;
+        particles.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:random(.83,1.55),age:0,size:random(1.3,2.7),color:i%5===0?'#fffaf1':r.color});
+      }
+      if(particles.length>1050)particles.splice(0,particles.length-1050);
+    }
+    function confettiBurst(){
+      for(let i=0;i<17&&confetti.length<140;i++)confetti.push({x:random(0,w),y:random(-70,-10),vx:random(-30,30),vy:random(55,145),a:random(0,6.28),spin:random(-4,4),size:random(3,7),color:palette[i%palette.length]});
+    }
+    function stop(){
+      if(finished)return;finished=true;
+      if(cleanupTimer!==null)clearTimeout(cleanupTimer);
+      window.cancelAnimationFrame?.(frame);
+      canvas.remove();
+      window.removeEventListener?.('resize',resize);
+      window.removeEventListener?.('pagehide',stop);
+      if(closeCelebration===stop)closeCelebration=null;
+    }
+    function render(ts){
+      if(finished)return;
+      if(first===null){first=ts;last=ts;}
+      const elapsed=ts-first,dt=Math.min(.045,Math.max(0,(ts-last)/1000));last=ts;
+      if(elapsed>=CELEBRATION_MS){stop();return;}
+      const fade=Math.min(1,(CELEBRATION_MS-elapsed)/1600);
+      ctx.clearRect(0,0,w,h);
+      // Cadencia constante, con ráfagas dobles y gran final; nunca destello de pantalla completa.
+      if(elapsed>=next&&elapsed<CELEBRATION_MS-1500){
+        launch();if(elapsed<350||elapsed>10500||Math.random()<.38)launch();
+        next=elapsed+(elapsed>10500?210:370);
+      }
+      if(elapsed>=nextConfetti&&elapsed<11000){confettiBurst();nextConfetti=elapsed+760;}
+      for(let i=rockets.length-1;i>=0;i--){
+        const r=rockets[i];r.age+=dt;const t=Math.min(1,r.age/r.life);
+        const px=r.sx+(r.x-r.sx)*t,py=h+(r.y-h)*t;
+        ctx.globalAlpha=fade*.9;ctx.strokeStyle=r.color;ctx.lineWidth=2.3;ctx.beginPath();
+        ctx.moveTo(px,py);ctx.lineTo(px-(r.x-r.sx)*.055,py+Math.min(37,(h-r.y)*.07));ctx.stroke();
+        if(t>=1){explode(r);rockets.splice(i,1);}
+      }
+      for(let i=particles.length-1;i>=0;i--){
+        const p=particles[i];p.age+=dt;
+        if(p.age>=p.life){particles.splice(i,1);continue;}
+        const ox=p.x,oy=p.y,drag=Math.pow(.36,dt);
+        p.vx*=drag;p.vy=p.vy*drag+65*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+        ctx.globalAlpha=fade*Math.pow(1-p.age/p.life,.82);
+        ctx.strokeStyle=p.color;ctx.lineWidth=p.size;ctx.lineCap='round';ctx.beginPath();
+        ctx.moveTo(p.x,p.y);ctx.lineTo(ox-p.vx*.025,oy-p.vy*.025);ctx.stroke();
+      }
+      for(let i=confetti.length-1;i>=0;i--){
+        const p=confetti[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.spin*dt;
+        if(p.y>h+15){confetti.splice(i,1);continue;}
+        ctx.globalAlpha=fade*.8;ctx.fillStyle=p.color;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
+        ctx.fillRect(-p.size/2,-p.size/3,p.size,p.size*.65);ctx.restore();
+      }
+      // Saludo legible sobre una franja discreta; el lienzo deja pasar todos los toques.
+      const titleAlpha=Math.min(1,elapsed/650,fade);
+      const size=Math.min(52,Math.max(25,w*.094));
+      const cy=h*.23;
+      ctx.globalAlpha=titleAlpha*.88;ctx.fillStyle='#351044';
+      ctx.fillRect(Math.max(10,w/2-size*4.05),cy-size*.84,Math.min(w-20,size*8.1),size*1.55);
+      ctx.globalAlpha=titleAlpha;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+size+'px system-ui,sans-serif';
+      ctx.fillStyle='#ffdf86';ctx.fillText('¡Feliz 2027!',w/2,cy);
+      ctx.globalAlpha=1;
+      frame=window.requestAnimationFrame(render);
+    }
+    closeCelebration=stop;
+    resize();window.addEventListener('resize',resize);window.addEventListener('pagehide',stop);
+    cleanupTimer=setTimeout(stop,CELEBRATION_MS+500);
+    frame=window.requestAnimationFrame(render);
+  }
   function sync() {
     if(timer!==null)clearTimeout(timer);
     const now=Date.now(),active=now>=START&&now<END;
@@ -211,7 +320,8 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
       const descanso=now<REST_END;
       if(descanso)document.documentElement.dataset.ano27Descanso='true';
       else delete document.documentElement.dataset.ano27Descanso;
-    }else deactivate();
+      if(descanso)celebrate(now);else closeCelebration?.();
+    }else {closeCelebration?.();deactivate();}
     const next=now<START?START:now<REST_END?REST_END:now<END?END:null;
     if(next!==null)timer=setTimeout(sync,Math.max(250,Math.min(next-now,3600000)));
   }

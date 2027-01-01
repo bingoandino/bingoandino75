@@ -29,18 +29,29 @@ class Element{
  querySelector(s){if(this.selectors.has(s))return this.selectors.get(s);if(s==='.ano27-etiqueta')return descend(this).find(e=>e.classList.contains('ano27-etiqueta'))||null;return null;}
 }
 function descend(e){return [e,...e.children.flatMap(descend)];}
-function setup({now=START-1,route='/',main=true,selector=null}={}){
+function setup({now=START-1,route='/',main=true,selector=null,animation=false,storage=new Map(),reduced=false,hidden=false}={}){
  const html=new Element('html'),head=new Element('head'),body=new Element('body');html.append(head,body);
  const docListeners={},winListeners={},selectors=new Map(),timeouts=[];
  const document={
-  documentElement:html,head,body,readyState:'complete',hidden:false,
-  createElement:t=>new Element(t),
+  documentElement:html,head,body,readyState:'complete',hidden,
+  createElement:t=>{
+    const e=new Element(t);
+    if(t==='canvas'&&animation)e.getContext=()=>new Proxy({},{get:(obj,k)=>obj[k]??(()=>{}),set:(obj,k,v)=>(obj[k]=v,true)});
+    return e;
+  },
   getElementById:id=>descend(html).find(e=>e.id===id)||null,
   querySelector:s=>selectors.get(s)||null,
   querySelectorAll:s=>s==='[data-navidad="true"]'?descend(html).filter(e=>e.dataset.navidad==='true'):[],
   addEventListener:(type,fn)=>docListeners[type]=fn
  };
  const window={addEventListener:(type,fn)=>winListeners[type]=fn};
+ const frames=new Map();let rafId=0;
+ if(animation)Object.assign(window,{innerWidth:390,innerHeight:844,devicePixelRatio:2,
+   requestAnimationFrame:fn=>{frames.set(++rafId,fn);return rafId;},
+   cancelAnimationFrame:id=>frames.delete(id),
+   matchMedia:()=>({matches:reduced}),
+   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+   removeEventListener:()=>{}});
  const DateMock={parse:Date.parse,now:()=>now};
  const create=(parent,tag,id)=>{const e=new Element(tag);if(id)e.id=id;parent.append(e);return e;};
  if(main){
@@ -60,7 +71,7 @@ function setup({now=START-1,route='/',main=true,selector=null}={}){
   const anchor=create(body,'h1');selectors.set(selector,anchor);
  }
  vm.runInNewContext(src,{document,window,location:{pathname:route},Date:DateMock,setTimeout:(fn,delay)=>{timeouts.push({fn,delay});return timeouts.length;},clearTimeout:()=>{}});
- return {html,head,body,document,timeouts,setTime(value){now=value;docListeners.visibilitychange();},themeNodes(){return descend(html).filter(e=>e.dataset.ano27Elemento==='true');}};
+ return {html,head,body,document,timeouts,storage,frames,step(ts){const entries=[...frames.entries()];frames.clear();for(const [,fn] of entries)fn(ts);},setTime(value){now=value;docListeners.visibilitychange();},themeNodes(){return descend(html).filter(e=>e.dataset.ano27Elemento==='true');}};
 }
 test('horario de Venezuela, cambio y caducidad; preserva todos los botones',()=>{
  const f=setup();
@@ -115,7 +126,7 @@ test('páginas independientes y aplicación de Instagram',()=>{
 test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
  for(const p of routes){
   const html=fs.readFileSync(path.join(ROOT,p),'utf8');
-  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-2"><\/script>/g)||[];
+  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-3"><\/script>/g)||[];
   assert.equal(matches.length,1,p);
  }
  const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
@@ -123,4 +134,32 @@ test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
  assert.match(src,/prefers-reduced-motion:reduce/);
  assert.match(src,/pointer-events:none/);
  assert.doesNotMatch(src,/\bfetch\s*\(|supabase|XMLHttpRequest/);
+});
+
+test('fiesta: se inicia a medianoche, no bloquea toques, termina en 15 segundos y no se repite',()=>{
+ const f=setup({animation:true});
+ assert.equal(f.document.getElementById('ano27-fiesta'),null);
+ f.setTime(START);
+ const canvas=f.document.getElementById('ano27-fiesta');
+ assert.ok(canvas);assert.equal(canvas.style.pointerEvents,'none');
+ assert.equal(canvas['aria-hidden'],'true');
+ assert.equal(f.storage.size,1);
+ f.setTime(START+500);
+ assert.equal(f.document.getElementById('ano27-fiesta'),canvas);
+ for(let t=0;t<=15000;t+=16)f.step(t);
+ f.step(15001);
+ assert.equal(f.document.getElementById('ano27-fiesta'),null);
+ assert.equal(f.frames.size,0);
+ f.setTime(START+16000);
+ assert.equal(f.document.getElementById('ano27-fiesta'),null);
+ const reopened=setup({animation:true,storage:f.storage,now:START+90000});
+ assert.equal(reopened.document.getElementById('ano27-fiesta'),null);
+});
+test('fiesta respeta movimiento reducido y solo actúa el 1 de enero visible',()=>{
+ assert.equal(setup({animation:true,reduced:true,now:START}).document.getElementById('ano27-fiesta'),null);
+ assert.equal(setup({animation:true,now:REST_END}).document.getElementById('ano27-fiesta'),null);
+ const f=setup({animation:true,now:START,hidden:true});
+ assert.equal(f.document.getElementById('ano27-fiesta'),null);
+ f.document.hidden=false;f.setTime(START+1000);
+ assert.ok(f.document.getElementById('ano27-fiesta'));
 });
