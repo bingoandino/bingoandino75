@@ -134,6 +134,8 @@ function mensajeErrorAdminOTP(e){
 // Vencimiento diario fijo del administrador, definido por el servidor.
 let adminExpiryTimer;
 let adminServerOffsetMs=0;
+let adminServerAnchor=null;
+let adminExpiryCheck=null;
 
 // Timeout OTP (10 minutos)
 let otpTimeout = null;
@@ -248,26 +250,13 @@ function agregarVersionCacheUrl(url) {
 
 // ==================== SISTEMA DE SESIÓN ÚNICA ====================
 // Función para cerrar sesión
+// Cierre automático: el servidor ya confirmó la expiración o invalidez.
+// Nunca se envía un logout al servidor por un reloj local o un fallo de conexión.
 async function cerrarSesionAdmin(mostrarLogin=true){
-  await logoutAdminSilencioso(mostrarLogin);
-}
-async function logoutAdminSilencioso(mostrarLogin=true){
-  const email=sessionStorage.getItem('admin_email');
-  const deviceId=sessionStorage.getItem('device_id')||localStorage.getItem('admin_device_id')||localStorage.getItem('device_id');
-  const sessionToken=sessionStorage.getItem('admin_session_token');
   clearAdminSession();
   if(mostrarLogin)resetToLoginState();
-  try{
-    if(email&&deviceId&&sessionToken)await fetch('https://dbkixcpwirjwjvjintkr.supabase.co/functions/v1/admin-auth',{
-      method:'POST',headers:await cabecerasAdminAutenticadas(),
-      body:JSON.stringify({action:'logout',email,deviceId,sessionToken})
-    });
-  }catch(e){console.warn('Cierre local completado; no se pudo notificar al servidor:',e);}
-  finally{
-    // No cerrar una sesión nueva iniciada durante esta petición ni otros dispositivos.
-    if(!sessionStorage.getItem('admin_session_token')&&!sessionStorage.getItem('pending_admin_login_proof')){
-      try{await supabase.auth.signOut({scope:'local'});}catch(e){console.warn('No se pudo revocar la sesión local de autenticación:',e);}
-    }
+  if(!sessionStorage.getItem('admin_session_token')&&!sessionStorage.getItem('pending_admin_login_proof')){
+    try{await supabase.auth.signOut({scope:'local'});}catch(e){console.warn('No se pudo revocar la sesión local de autenticación:',e);}
   }
 }
 
@@ -358,6 +347,7 @@ function clearAdminSession() {
   if (adminExpiryTimer) clearTimeout(adminExpiryTimer);
   adminExpiryTimer=null;
   adminServerOffsetMs=0;
+  adminServerAnchor=null;
   if (typeof sessionCheckInterval !== 'undefined' && sessionCheckInterval) {
     clearInterval(sessionCheckInterval);
   }
@@ -408,7 +398,8 @@ document.addEventListener('DOMContentLoaded', function() {
 async function cabecerasAdminAutenticadas() {
   const {data,error}=await supabase.auth.getSession();
   const accessToken=data?.session?.access_token;
-  if(error||!accessToken)throw new Error('Vuelve a iniciar sesión en el administrador.');
+  if(error)throw error;
+  if(!accessToken)throw Object.assign(new Error('Vuelve a iniciar sesión en el administrador.'),{code:'ADMIN_AUTH_REQUIRED'});
   return {'Content-Type':'application/json','apikey':'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRia2l4Y3B3aXJqd2p2amludGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNjYxNDksImV4cCI6MjA2MTY0MjE0OX0.QJmWLWSe-pRYwxWeel8df7JLhNUvMKaTpL0MCDorgho','Authorization':'Bearer '+accessToken};
 }
 async function verificarSesionAdmin() {
@@ -420,19 +411,24 @@ async function verificarSesionAdmin() {
       method:'POST',headers:await cabecerasAdminAutenticadas(),
       body:JSON.stringify({sessionToken,deviceId})
     });
-    if(!response.ok)return false;
+    if(sessionStorage.getItem('admin_session_token')!==sessionToken)return null;
+    if(!response.ok)return response.status===401||response.status===403?false:null;
     const result=await response.json();
+    if(result.reason==='SERVER_ERROR')return null;
     if(result.valid!==true||result.sameDevice!==true)return false;
     const expires=Date.parse(result.expiresAt);
-    if(!Number.isFinite(expires))return false;
+    if(!Number.isFinite(expires))return null;
     const serverNow=Date.parse(result.serverNow);
     adminServerOffsetMs=Number.isFinite(serverNow)?serverNow-Date.now():0;
+    adminServerAnchor=Number.isFinite(serverNow)&&typeof performance!=='undefined'
+      ? {serverNow,monotonic:performance.now()} : null;
     sessionStorage.setItem('session_expires',result.expiresAt);
     localStorage.removeItem('session_expires');
     return true;
   }catch(err){
     console.error('Error verificando sesión:',err);
-    return false;
+    if(err?.code==='ADMIN_AUTH_REQUIRED')return false;
+    return null; // Una falla transitoria no equivale a una sesión vencida.
   }
 }
 
@@ -1269,31 +1265,56 @@ async function mostrarPanelAdminOTP(sessionToken) {
 }
 
 
-// Programar por fecha absoluta: mover el ratón o tocar la pantalla no cambia el vencimiento.
-function programarVencimientoAdmin() {
+// El reloj del dispositivo sólo decide cuándo consultar. El servidor decide si venció.
+function horaEstimadaServidorAdmin(){
+  if(adminServerAnchor&&typeof performance!=='undefined')
+    return adminServerAnchor.serverNow+Math.max(0,performance.now()-adminServerAnchor.monotonic);
+  return Date.now()+adminServerOffsetMs;
+}
+async function confirmarVencimientoAdmin(){
+  const token=sessionStorage.getItem('admin_session_token');
+  if(!sesionActiva||!token)return;
+  if(adminExpiryCheck&&adminExpiryCheck.token===token)return adminExpiryCheck.promise;
+  const check={token,promise:null};
+  adminExpiryCheck=check;
+  check.promise=(async()=>{
+    try{
+      const valid=await verificarSesionAdmin();
+      if(!sesionActiva||sessionStorage.getItem('admin_session_token')!==token)return;
+      if(valid===false){
+        const panel=document.getElementById('admin-panel');
+        const wasVisible=panel&&!panel.classList.contains('oculto');
+        await cerrarSesionAdmin(wasVisible);return;
+      }
+      clearTimeout(adminExpiryTimer);
+      if(valid===true){
+        const remaining=Date.parse(sessionStorage.getItem('session_expires')||'')-horaEstimadaServidorAdmin();
+        adminExpiryTimer=setTimeout(()=>void confirmarVencimientoAdmin(),Math.max(1000,Number.isFinite(remaining)?remaining:15000));
+      }else{
+        // Conserva la sesión durante una interrupción de conexión y reintenta.
+        adminExpiryTimer=setTimeout(()=>void confirmarVencimientoAdmin(),15000);
+      }
+    }finally{if(adminExpiryCheck===check)adminExpiryCheck=null;}
+  })();
+  return check.promise;
+}
+function programarVencimientoAdmin(){
   clearTimeout(adminExpiryTimer);adminExpiryTimer=null;
   if(!sesionActiva)return;
-  const expires=Date.parse(sessionStorage.getItem('session_expires')||'');
-  const remaining=expires-(Date.now()+adminServerOffsetMs);
-  if(!Number.isFinite(remaining)||remaining<=0){
-    const panel=document.getElementById('admin-panel');
-    const wasVisible=panel&&!panel.classList.contains('oculto');
-    // Cerrar primero la interfaz; el servidor ya no acepta la sesión al vencer.
-    void cerrarSesionAdmin(wasVisible);
-    return;
-  }
-  adminExpiryTimer=setTimeout(programarVencimientoAdmin,remaining);
+  const remaining=Date.parse(sessionStorage.getItem('session_expires')||'')-horaEstimadaServidorAdmin();
+  if(!Number.isFinite(remaining)||remaining<=0){void confirmarVencimientoAdmin();return;}
+  adminExpiryTimer=setTimeout(()=>void confirmarVencimientoAdmin(),remaining);
 }
-
 // Nombre anterior conservado para los puntos de entrada existentes.
 function resetInactivityTimer(){programarVencimientoAdmin();}
 function iniciarDetectorActividad(){
   if(detectorIniciado)return;
   detectorIniciado=true;
-  // Los temporizadores de pestañas suspendidas se revisan al regresar.
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)programarVencimientoAdmin();});
-  window.addEventListener('pageshow',programarVencimientoAdmin);
-  window.addEventListener('focus',programarVencimientoAdmin);
+  // Revalidar y sincronizar con la hora del servidor al regresar de una suspensión.
+  const revisar=()=>{if(sesionActiva)void confirmarVencimientoAdmin();};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisar();});
+  window.addEventListener('pageshow',revisar);
+  window.addEventListener('focus',revisar);
 }
 
 // Limpiar storage temporal
@@ -1362,6 +1383,9 @@ async function verificarSesionInicial() {
       activarRefrescoAutomaticoAdmin();
       return;
 
+    } else if(esValida===null){
+      console.warn('No se pudo verificar la sesión por el momento; se conserva para reintentar.');
+      return;
     } else {
   console.log('⚠️ Sesión inválida, limpiando...');
 
