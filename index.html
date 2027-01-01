@@ -45,6 +45,7 @@
 <script src="admin-premios.js?v=20261117-3" defer></script>
 <script src="admin-historial.js?v=20261116-1" defer></script>
 <script src="admin-eliminadas.js?v=20261231-whatsapp-1" defer></script>
+<script src="/bingo-notificaciones.js?v=20270101-1" defer></script>
 
 <style id="estilo-navidad-2026">
 /* Decoración temporal: solo bienvenida y detalle del asistente en inicio. */
@@ -189,6 +190,8 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
     <!-- Redes sociales y enlaces legales - pantalla de inicio -->
     <button id="btnInstalarBingo" type="button" class="inicio-enlace" aria-controls="ayudaInstalarBingo" aria-expanded="false"><span aria-hidden="true">📲</span> <span class="inicio-etiqueta">Instálame</span><span class="inicio-flecha" aria-hidden="true">↓</span></button>
     <div id="ayudaInstalarBingo" hidden role="status" style="padding:14px;text-align:left;color:#351044;background:#fff8e9;border:1px solid #cba45a;border-radius:14px;margin-bottom:12px"></div>
+    <button id="bingo-push-toggle" type="button" class="inicio-enlace" aria-controls="bingo-push-status" aria-pressed="false"><span aria-hidden="true">🔔</span> <span class="inicio-etiqueta">Activar notificaciones</span><span class="inicio-flecha" aria-hidden="true">›</span></button>
+    <p id="bingo-push-status" hidden role="status" style="font-size:13px;color:#351044;background:#fff8e9;border-radius:10px;padding:8px 12px;text-align:left"></p>
     <div id="redes-sociales" class="caja-redes-final">
       <div class="iconos-redes-final">
         <a href="https://wa.me/584247221608" target="_blank" rel="noopener noreferrer" title="WhatsApp">
@@ -485,6 +488,7 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
     <button class="tab-btn" data-premios-tab onclick="cambiarTab('tab-apartados-premios')">🎁 Apartar cartones</button>
 <button class="tab-btn" onclick="cambiarTab('tab-historial')">🕘 Sorteos anteriores</button>
 <button class="tab-btn" onclick="cambiarTab('tab-eliminadas')">🗑️ Compras eliminadas</button>
+<button class="tab-btn" onclick="cambiarTab('tab-notificaciones')">🔔 Notificaciones</button>
   </nav>
 
   <div id="tab-apartados-premios" class="tab-content">
@@ -525,6 +529,20 @@ body:has(#pago:not(.oculto)) #navidad-otras-copos{display:none!important}
     <p id="eliminadas-status" role="status" aria-live="polite"></p>
     <div id="eliminadas-resultados"></div>
     <div class="historial-paginacion"><button id="eliminadas-anterior" type="button" class="btn-admin" hidden>Anterior</button><button id="eliminadas-siguiente" type="button" class="btn-admin" hidden>Siguiente</button></div>
+  </div>
+
+  <div id="tab-notificaciones" class="tab-content">
+    <h3>🔔 Notificaciones a clientes</h3>
+    <p>Dispositivos suscritos: <strong id="bingo-push-count">—</strong></p>
+    <button id="bingo-push-refresh" type="button" class="btn-admin">Actualizar</button>
+    <form id="bingo-push-admin-form" style="display:grid;gap:10px;max-width:520px;margin-top:16px">
+      <label>Título<input name="titulo" type="text" maxlength="80" required placeholder="Título del anuncio" style="display:block;width:100%"></label>
+      <label>Mensaje<textarea name="mensaje" maxlength="240" required rows="4" placeholder="Mensaje para la familia binguera" style="display:block;width:100%;box-sizing:border-box"></textarea></label>
+      <button id="bingo-push-send" type="submit" class="btn-admin">Enviar a todos los suscritos</button>
+    </form>
+    <p id="bingo-push-admin-status" role="status" aria-live="polite"></p>
+    <h4>Último envío</h4><p id="bingo-push-last"></p>
+    <button id="bingo-push-resume" type="button" class="btn-admin" hidden style="display:none">Continuar envío pendiente</button>
   </div>
 
   <!-- ─── TAB 1: DASHBOARD ─── -->
