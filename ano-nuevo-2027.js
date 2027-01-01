@@ -204,20 +204,17 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     delete document.documentElement.dataset.ano27;delete document.documentElement.dataset.ano27Descanso;document.body.classList.remove('ano27-borde','ano27-instagram');
   }
 
-  // Fiesta visual de medianoche: una sola vez por navegador durante el 1 de enero.
-  const CELEBRATION_KEY = 'bingoandino75-ano27-fuegos-v1';
+  // Fiesta visual: una vez por carga de página durante todo el 1 de enero.
   const CELEBRATION_MS = 15000;
   let celebrated = false, closeCelebration = null;
   function celebrate(now) {
     if (celebrated || document.hidden || now < START || now >= REST_END) return;
     if (typeof window.requestAnimationFrame !== 'function' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    try { if (window.localStorage.getItem(CELEBRATION_KEY)) { celebrated=true; return; } } catch (_) {}
     const canvas = decorative('canvas','ano27-fiesta');
     const ctx = canvas.getContext?.('2d');
     if (!ctx) return;
     celebrated = true;
-    try { window.localStorage.setItem(CELEBRATION_KEY,'1'); } catch (_) {}
     canvas.id='ano27-fiesta';
     Object.assign(canvas.style,{
       position:'fixed',inset:'0',width:'100%',height:'100%',
@@ -328,5 +325,9 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});
   else sync();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
-  window.addEventListener('pageshow',sync);
+  window.addEventListener('pageshow',event=>{
+    // Una página restaurada desde el historial también cuenta como una nueva apertura.
+    if(event.persisted){closeCelebration?.();celebrated=false;}
+    sync();
+  });
 })();
