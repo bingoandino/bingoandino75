@@ -4021,21 +4021,92 @@ async function cerrarVentas() {
   }
 }
 
+// El aviso usa la misma campaña protegida que la pestaña Notificaciones.
+async function notificarNuevoSorteo(sesion) {
+  const admin = async (action, extra = {}) => {
+    if (!sesion.sessionToken || !sesion.deviceId ||
+        sessionStorage.getItem('admin_session_token') !== sesion.sessionToken) {
+      throw new Error('Vuelve a iniciar sesión en el administrador.');
+    }
+    const { data, error } = await supabase.functions.invoke('bingo-cliente-push', {
+      body: { action, ...extra, ...sesion }
+    });
+    if (error || data?.error || !data) throw new Error(data?.error || 'No se pudo confirmar el envío.');
+    return data;
+  };
+
+  const info = await admin('admin_info');
+  if (info.last && (info.last.pending || info.last.sending)) {
+    throw new Error('Hay un envío pendiente. Revísalo en la pestaña Notificaciones.');
+  }
+  if (!info.subscribers) return 'No hay dispositivos suscritos. No se envió ningún aviso.';
+
+  const id = crypto.randomUUID();
+  let { campaign } = await admin('admin_create', {
+    id,
+    title: '🔔 Nuevo sorteo de Bingo Andino 75',
+    body: 'Las ventas del nuevo sorteo están abiertas. Consulta la información en nuestra app.'
+  });
+  if (!campaign) throw new Error('No se pudo confirmar la campaña.');
+  while (campaign.pending > 0) {
+    const pendientes = campaign.pending;
+    ({ campaign } = await admin('admin_batch', { id }));
+    if (!campaign) throw new Error('No se pudo confirmar el envío.');
+    if (campaign.pending >= pendientes) break;
+  }
+  const restantes = Number(campaign.pending) + Number(campaign.sending);
+  return 'Aviso de nuevo sorteo: ' + campaign.accepted + ' aceptadas por el servicio de notificaciones de ' +
+    campaign.total + ' destinatarios.' +
+    (restantes ? ' Quedan ' + restantes + ' pendientes; revísalas en Notificaciones.' : '') +
+    (campaign.failed ? ' Fallidas: ' + campaign.failed + '.' : '') +
+    (campaign.expired ? ' Caducadas: ' + campaign.expired + '.' : '') +
+    (campaign.skipped ? ' Omitidas: ' + campaign.skipped + '.' : '');
+}
+
+let aperturaVentasEnProceso = false;
 async function abrirVentas() {
-  const confirmacion = confirm("¿Estás seguro que quieres abrir las ventas?");
-  if (!confirmacion) return;
+  if (aperturaVentasEnProceso) return;
+  if (!confirm("¿Estás seguro que quieres abrir las ventas?")) return;
+  const enviarAviso = confirm("¿Enviar una notificación de nuevo sorteo a todos los dispositivos suscritos?\n\nAceptar: abrir ventas y enviar aviso.\nCancelar: abrir ventas sin enviar aviso.");
+  const sesion = {
+    sessionToken: sessionStorage.getItem('admin_session_token'),
+    deviceId: sessionStorage.getItem('device_id') || localStorage.getItem('admin_device_id') || localStorage.getItem('device_id')
+  };
+  aperturaVentasEnProceso = true;
+  const botones = [document.getElementById('abrirVentasBtn'), document.getElementById('cerrarVentasBtn')].filter(Boolean);
+  const estados = botones.map(btn => btn.disabled);
+  botones.forEach(btn => { btn.disabled = true; });
+  try {
+    const { data, error } = await supabase
+      .from('configuracion')
+      .update({ valor: true })
+      .eq('clave', 'ventas_abierta')
+      .select('clave');
 
-  const { error } = await supabase
-    .from('configuracion')
-    .update({ valor: true })
-    .eq('clave', 'ventas_abierta');
+    if (error || !data?.length) {
+      alert("No se pudo confirmar la apertura de las ventas. No se envió ninguna notificación.");
+      console.error(error);
+      return;
+    }
 
-  if (error) {
-    alert("Error al abrir las ventas");
-    console.error(error);
-  } else {
-    alert("Ventas abiertas correctamente");
+    let mensaje = "Ventas abiertas correctamente.";
+    if (enviarAviso) {
+      try { mensaje += "\n\n" + await notificarNuevoSorteo(sesion); }
+      catch (error) {
+        console.error(error);
+        mensaje += "\n\nNo se pudo confirmar el aviso. Revisa la pestaña Notificaciones antes de volver a enviarlo.";
+      }
+    } else {
+      mensaje += "\n\nNo se envió ninguna notificación.";
+    }
+    alert(mensaje);
     location.reload();
+  } catch (error) {
+    console.error(error);
+    alert("No se pudo confirmar la apertura de las ventas. Revisa el estado antes de reintentar.");
+  } finally {
+    aperturaVentasEnProceso = false;
+    botones.forEach((btn, i) => { btn.disabled = estados[i]; });
   }
 }
 
