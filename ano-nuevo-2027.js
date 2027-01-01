@@ -5,7 +5,7 @@
   'use strict';
   const START = Date.parse('2027-01-01T00:00:00-04:00');
   const END = Date.parse('2027-01-08T00:00:00-04:00');
-  const REST_END = Date.parse('2027-01-02T00:00:00-04:00');
+  const CELEBRATION_END = Date.parse('2027-01-02T00:00:00-04:00');
   const SECTION_IDS = [
     'premios-pagados','ganadores','top-compradores','inscripcion','cantidad',
     'cartones','pago','usuario','lista-aprobados','admin-login','admin-panel'
@@ -41,11 +41,6 @@ html[data-ano27="true"] .ano27-banner,html[data-ano27="true"] .ano27-etiqueta {
 /* El saludo de Año Nuevo complementa el flyer del próximo sorteo; nunca lo oculta. */
 .ano27-banner--principal{min-height:70px;padding:9px 34px;margin:7px auto 8px}
 .ano27-banner--principal .ano27-ano{font-size:34px}
-.ano27-descanso{display:none}
-html[data-ano27-descanso="true"] #bienvenida .ano27-mensaje{display:none}
-html[data-ano27-descanso="true"] #bienvenida .ano27-descanso{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 0;padding:6px 8px;border:1px solid #dbb56665;border-radius:10px;background:#1d0b31a8;color:#fff5e4;font-size:12px;line-height:1.4}
-.ano27-descanso strong{color:#ffebac;font-size:14px;font-weight:800;line-height:1.3}
-.ano27-descanso span{font-size:12px;line-height:1.38;font-weight:500}
 .ano27-fuego{position:absolute;z-index:0;width:90px;height:90px;border-radius:50%;
   background:repeating-conic-gradient(from 12deg,transparent 0deg 12deg,#f9d981b0 12deg 13.5deg,transparent 14deg 24deg);
   mask-image:radial-gradient(circle,transparent 0 15%,#000 19% 38%,transparent 40% 44%,#000 45% 65%,transparent 69%);
@@ -126,10 +121,7 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     const copy = node('div','ano27-copia');
     copy.append(node('span','ano27-saludo','¡Feliz Año Nuevo!'),node('span','ano27-ano','2027'));
     if (principal) {
-      copy.append(node('span','ano27-mensaje','Que este nuevo año esté lleno de alegría, prosperidad y muchos bingos.'));
-      const descanso=node('div','ano27-descanso');
-      descanso.append(node('strong','','Hoy, 1 de enero, no habrá sorteo.'),node('span','','¡Gracias por acompañarnos en 2026, familia binguera! Disfruten este día con sus seres queridos. Nos vemos en nuestro próximo sorteo.'));
-      copy.append(descanso);
+      copy.append(node('span','ano27-mensaje','¡Gracias por ser parte de nuestra familia binguera! Que el 2027 esté lleno de salud, prosperidad y grandes alegrías.'));
     }
     el.append(copy);
     return el;
@@ -200,14 +192,14 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     if(!enabled)return;
     enabled=false;
     for(const el of created.splice(0))el.remove();
-    delete document.documentElement.dataset.ano27;delete document.documentElement.dataset.ano27Descanso;document.body.classList.remove('ano27-borde','ano27-instagram');
+    delete document.documentElement.dataset.ano27;document.body.classList.remove('ano27-borde','ano27-instagram');
   }
 
   // Fiesta visual: una vez por carga de página durante todo el 1 de enero.
   const CELEBRATION_MS = 15000;
   let celebrated = false, closeCelebration = null;
   function celebrate(now) {
-    if (celebrated || document.hidden || now < START || now >= REST_END) return;
+    if (celebrated || document.hidden || now < START || now >= CELEBRATION_END) return;
     if (typeof window.requestAnimationFrame !== 'function' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = decorative('canvas','ano27-fiesta');
@@ -292,14 +284,7 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
         ctx.globalAlpha=fade*.8;ctx.fillStyle=p.color;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
         ctx.fillRect(-p.size/2,-p.size/3,p.size,p.size*.65);ctx.restore();
       }
-      // Saludo legible sobre una franja discreta; el lienzo deja pasar todos los toques.
-      const titleAlpha=Math.min(1,elapsed/650,fade);
-      const size=Math.min(52,Math.max(25,w*.094));
-      const cy=h*.23;
-      ctx.globalAlpha=titleAlpha*.88;ctx.fillStyle='#351044';
-      ctx.fillRect(Math.max(10,w/2-size*4.05),cy-size*.84,Math.min(w-20,size*8.1),size*1.55);
-      ctx.globalAlpha=titleAlpha;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+size+'px system-ui,sans-serif';
-      ctx.fillStyle='#ffdf86';ctx.fillText('¡Feliz 2027!',w/2,cy);
+      // Solo partículas y fuegos: el saludo permanece debajo del cartel, sin franja ni texto superpuesto.
       ctx.globalAlpha=1;
       frame=window.requestAnimationFrame(render);
     }
@@ -313,12 +298,9 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     const now=Date.now(),active=now>=START&&now<END;
     if(active){
       activate();
-      const descanso=now<REST_END;
-      if(descanso)document.documentElement.dataset.ano27Descanso='true';
-      else delete document.documentElement.dataset.ano27Descanso;
-      if(descanso)celebrate(now);else closeCelebration?.();
+      if(now<CELEBRATION_END)celebrate(now);else closeCelebration?.();
     }else {closeCelebration?.();deactivate();}
-    const next=now<START?START:now<REST_END?REST_END:now<END?END:null;
+    const next=now<START?START:now<CELEBRATION_END?CELEBRATION_END:now<END?END:null;
     if(next!==null)timer=setTimeout(sync,Math.max(250,Math.min(next-now,3600000)));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});

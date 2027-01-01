@@ -83,8 +83,9 @@ test('horario de Venezuela, cambio y caducidad; preserva todos los botones',()=>
  assert.ok(f.timeouts[0].delay>=1);
  f.setTime(START);
  assert.equal(f.html.dataset.ano27,'true');
- assert.equal(f.html.dataset.ano27Descanso,'true');
- assert.ok(descend(f.html).some(e=>e.textContent==='Hoy, 1 de enero, no habrá sorteo.'));
+ assert.ok(descend(f.html).some(e=>e.classList.contains('ano27-mensaje')&&e.textContent.includes('nuestra familia binguera')));
+ assert.ok(!descend(f.html).some(e=>e.textContent.includes('no habrá sorteo')));
+ assert.doesNotMatch(src,/\.fillText\s*\(|titleAlpha/,'no hay texto flotante que tape el cartel');
  assert.ok(f.document.getElementById('imagenPremiosInicio'),'el flyer original queda intacto');
  assert.doesNotMatch(f.document.getElementById('ano27-estilo').textContent,/#imagenPremiosInicio|\.flyer-ayuda/,'el tema no modifica la visibilidad del cartel');
  const welcome=f.document.getElementById('bienvenida');
@@ -98,8 +99,8 @@ test('horario de Venezuela, cambio y caducidad; preserva todos los botones',()=>
  assert.ok(f.themeNodes().some(e=>e.classList.contains('ano27-banner--principal')));
  assert.deepEqual(descend(f.html).filter(e=>e.tagName==='button'),buttons);
  f.setTime(START+1000);assert.equal(f.themeNodes().length,12);
- f.setTime(REST_END-1);assert.equal(f.html.dataset.ano27Descanso,'true');
- f.setTime(REST_END);assert.equal(f.html.dataset.ano27Descanso,undefined);
+ f.setTime(REST_END-1);assert.ok(descend(f.html).some(e=>e.classList.contains('ano27-mensaje')));
+ f.setTime(REST_END);assert.ok(descend(f.html).some(e=>e.classList.contains('ano27-mensaje')));
  assert.equal(f.html.dataset.ano27,'true');assert.ok(f.document.getElementById('imagenPremiosInicio'));
  f.setTime(END-1);assert.equal(f.themeNodes().length,12);
  f.setTime(END);assert.equal(f.themeNodes().length,0);assert.equal(f.html.dataset.ano27,undefined);
@@ -133,9 +134,9 @@ test('páginas independientes y aplicación de Instagram',()=>{
 test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
  for(const p of routes){
   const html=fs.readFileSync(path.join(ROOT,p),'utf8');
-  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-[45]"><\/script>/g)||[];
+  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-[456]"><\/script>/g)||[];
   assert.equal(matches.length,1,p);
-  if(p==='index.html')assert.match(matches[0],/v=20270101-5/);
+  if(p==='index.html')assert.match(matches[0],/v=20270101-6/);
  }
  const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
  assert.match(home,/id="control-navidad-2026"/);
