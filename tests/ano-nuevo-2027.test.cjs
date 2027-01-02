@@ -7,7 +7,7 @@ const ROOT=path.resolve(__dirname,'..');
 const src=fs.readFileSync(path.join(ROOT,'ano-nuevo-2027.js'),'utf8');
 const START=Date.parse('2027-01-01T00:00:00-04:00');
 const END=Date.parse('2027-01-08T00:00:00-04:00');
-const REST_END=Date.parse('2027-01-02T00:00:00-04:00');
+const REST_END=Date.parse('2027-01-03T00:00:00-04:00');
 const sections=['premios-pagados','ganadores','top-compradores','inscripcion','cantidad','cartones','pago','usuario','lista-aprobados','admin-login','admin-panel'];
 const routes=["instalar.html","venezuela.html","slot/index.html","jugar/index.html","soporte/index.html","premios/index.html","asistente/index.html","prueba-juego/index.html","prueba-asistente/index.html","soporte/cartones/index.html","sorteos-instagram/index.html","privacidad.html","sorteos-instagram/conectar-instagram.html","dinamicas/index.html","index.html","andy-estudio.html","envivo.html","terminos.html"];
 class Element{
@@ -134,9 +134,9 @@ test('páginas independientes y aplicación de Instagram',()=>{
 test('las 18 páginas estáticas cargan el mismo tema, una vez y en defer',()=>{
  for(const p of routes){
   const html=fs.readFileSync(path.join(ROOT,p),'utf8');
-  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-[456]"><\/script>/g)||[];
+  const matches=html.match(/<script defer src="\/ano-nuevo-2027\.js\?v=20270101-7"><\/script>/g)||[];
   assert.equal(matches.length,1,p);
-  if(p==='index.html')assert.match(matches[0],/v=20270101-6/);
+  if(p==='index.html')assert.match(matches[0],/v=20270101-7/);
  }
  const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
  assert.match(home,/id="control-navidad-2026"/);
@@ -165,9 +165,14 @@ test('fiesta: se inicia a medianoche, no bloquea toques y se repite solo al abri
  assert.ok(reopened.document.getElementById('ano27-fiesta'));
  f.restore();assert.ok(f.document.getElementById('ano27-fiesta'));
 });
-test('fiesta respeta movimiento reducido y solo actúa el 1 de enero visible',()=>{
+test('fiesta respeta movimiento reducido y solo actúa el 1 y 2 de enero visibles',()=>{
  assert.equal(setup({animation:true,reduced:true,now:START}).document.getElementById('ano27-fiesta'),null);
+ assert.ok(setup({animation:true,now:Date.parse('2027-01-02T12:00:00-04:00')}).document.getElementById('ano27-fiesta'));
+ assert.ok(setup({animation:true,now:REST_END-1}).document.getElementById('ano27-fiesta'));
  assert.equal(setup({animation:true,now:REST_END}).document.getElementById('ano27-fiesta'),null);
+ const end=setup({animation:true,now:REST_END-1000});
+ assert.ok(end.document.getElementById('ano27-fiesta'));
+ end.setTime(REST_END);assert.equal(end.document.getElementById('ano27-fiesta'),null);
  const f=setup({animation:true,now:START,hidden:true});
  assert.equal(f.document.getElementById('ano27-fiesta'),null);
  f.document.hidden=false;f.setTime(START+1000);

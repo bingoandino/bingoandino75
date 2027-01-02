@@ -5,7 +5,7 @@
   'use strict';
   const START = Date.parse('2027-01-01T00:00:00-04:00');
   const END = Date.parse('2027-01-08T00:00:00-04:00');
-  const CELEBRATION_END = Date.parse('2027-01-02T00:00:00-04:00');
+  const CELEBRATION_END = Date.parse('2027-01-03T00:00:00-04:00');
   const SECTION_IDS = [
     'premios-pagados','ganadores','top-compradores','inscripcion','cantidad',
     'cartones','pago','usuario','lista-aprobados','admin-login','admin-panel'
@@ -195,7 +195,7 @@ html[data-ano27="true"] .ano27-borde {box-shadow:inset 0 2px 0 #dfbf6a80}
     delete document.documentElement.dataset.ano27;document.body.classList.remove('ano27-borde','ano27-instagram');
   }
 
-  // Fiesta visual: una vez por carga de página durante todo el 1 de enero.
+  // Fiesta visual: una vez por carga de página durante todo el 1 y 2 de enero.
   const CELEBRATION_MS = 15000;
   let celebrated = false, closeCelebration = null;
   function celebrate(now) {
